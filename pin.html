@@ -41,10 +41,10 @@ input[type=range]{width:100%}
 #expTbl{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}
 #expTbl td,#expTbl th{border:1px solid #3a404c;padding:4px 8px;text-align:left}
 #expTbl th{background:#262b34;color:var(--gold)}
-#strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;max-height:34vh;overflow-y:auto;padding:8px 2px 4px}
+#strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;max-height:46vh;overflow-y:auto;padding:8px 2px 4px}
 #strip .sp{cursor:pointer;border-radius:10px;border:2px solid transparent;background:#232832;padding:4px;text-align:center}
 #strip .sp.live{border-color:var(--gold);background:#2e2a20}
-#strip .sp.hit{border-color:#8fb7ff}
+#strip .sp.sel{border-color:#8fb7ff}
 #strip .sp .th{aspect-ratio:3/4;height:auto;border-radius:7px;background:#151820 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#777;font-size:12px}
 #strip .sp b{display:block;font-size:16px;color:var(--gold);line-height:1.3}
 #strip .sp small{display:block;font-size:12px;color:#aab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -80,71 +80,62 @@ body.ov #wrap{display:none}
 <div id="wrap">
   <div id="stageBox"><div id="stage"></div><div class="tip">↑ 直播畫面預覽（手機上看起來的位置）</div></div>
   <div id="panel">
-    <div id="ctlBar">
-      <h2>📌 置頂框</h2>
-      <div id="st" class="tip">連線中…</div>
-      <div class="row" style="margin-top:8px">
-        <button class="btn ghost" id="prev">◀ 上一標</button>
-        <button class="btn gold" id="show">📌 置頂這一標</button>
-        <button class="btn ghost" id="next">下一標 ▶</button>
-        <button class="btn red" id="hide">🙈 收起來</button>
-      </div>
-
-      <div id="qbox">
-        <div class="row">
-          <b style="color:var(--gold)">⚡ 跟播輸入</b>
-          <input type="text" id="qStore" placeholder="店家（例：零零家）" style="flex:0 0 170px">
-          <label class="inl"><input type="checkbox" id="qSale"> [特價]</label>
-          <span class="tip">下一標</span><input type="text" id="qNext" style="flex:0 0 100px">
-          <label class="inl"><input type="checkbox" id="qAuto"> 排好直接置頂</label>
-        </div>
-        <textarea id="qIn" placeholder="打一行按 Enter，例：45 長褲 S M L 牛仔 S腰圍34 臀60 長106褲襠34 $1530&#10;改：2993杏改綠／改價格 $875/899／3055 補 S腰34 臀60 長106（Shift+Enter 換行，可以貼整段改好的）" style="margin-top:6px"></textarea>
-        <div id="qOut"></div>
-      </div>
-      <div id="strip"></div>
-      <div class="row" style="margin-top:6px"><input type="text" id="q" placeholder="🔍（可不用）打標號或品名篩選" autocomplete="off" style="flex:1 1 300px"></div>
-      <div class="tip" style="margin-top:2px">👆 <b>看歐膩拿哪件，點那張照片就直接置頂</b>（金框＝直播上正在置頂的）。快捷鍵：← → 換標、Enter 置頂、Esc 收起來；選好一標後按 Ctrl+V 可以貼圖。</div>
-    </div>
-
-    <h3>① 貼上記事本</h3>
-    <div class="tip">把跟播記事本整段貼進來（例如「2096標[派對家]背心 / $950 / 白 黑 / 胸39-77長52 / /28000」），會自動拆成一標一標。韓幣那行不會顯示。</div>
-    <textarea id="note" placeholder="2096標[派對家]背心&#10;$950&#10;白 黑&#10;胸39-77長52&#10;&#10;/28000"></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn gold" id="parse">讀取記事本</button><button class="btn ghost" id="clearAll">全部清空</button></div>
-
-    <h3>② 放衣服照片</h3>
-    <div class="tip">照片檔名有標號就會自動對上（2096.jpg、2096-1.jpg、2096標背心.jpg 都可以）。也可以先點一標，再按 Ctrl+V 貼圖，或把照片拖到那一標上。</div>
+    <h2>📌 置頂框</h2>
+    <div id="st" class="tip">連線中…</div>
     <div class="row" style="margin-top:8px">
-      <button class="btn ghost" id="pickF">🖼 選照片（可多選）</button>
-      <button class="btn ghost" id="pickD">📁 選整個資料夾</button>
-      <input type="file" id="fF" accept="image/*" multiple hidden>
-      <input type="file" id="fD" webkitdirectory multiple hidden>
+      <button class="btn ghost" id="prev">◀ 上一標</button>
+      <button class="btn gold" id="show">📌 置頂這一標</button>
+      <button class="btn ghost" id="next">下一標 ▶</button>
+      <button class="btn red" id="hide">🙈 收起來</button>
+      <label class="inl" style="display:inline-flex;gap:4px;align-items:center;margin:0"><input type="checkbox" id="qAuto"> 排好／點照片就直接置頂</label>
     </div>
-    <div class="tip" id="imgMsg"></div>
 
-    <h3>③ 這一場的標</h3>
-    <div id="list"></div>
+    <div id="qbox">
+      <div class="row">
+        <b style="color:var(--gold)">⚡ 跟播輸入</b>
+        <input type="text" id="qStore" placeholder="店家（例：零零家）" style="flex:0 0 170px">
+        <label class="inl"><input type="checkbox" id="qSale"> [特價]</label>
+        <span class="tip">下一標</span><input type="text" id="qNext" style="flex:0 0 100px">
+      </div>
+      <textarea id="qIn" placeholder="打一行按 Enter，例：45 長褲 S M L 牛仔 S腰圍34 臀60 長106褲襠34 $1530&#10;改：2993杏改綠／改價格 $875/899／3055 補 灰 白 胸50 長60／3055 改 整行重打（Shift+Enter 換行，可以貼整段改好的）" style="margin-top:6px"></textarea>
+      <div id="qOut"></div>
+    </div>
 
-    <h3>④ 目前選的這一標（可以直接改）</h3>
-    <div class="row"><input type="text" id="eCode" placeholder="標號" style="flex:0 0 130px"><input type="text" id="eName" placeholder="[店家]品名" style="flex:1 1 200px"><input type="text" id="ePrice" placeholder="$價錢" style="flex:0 0 140px"></div>
+    <h3>這週的標（點照片選那一標）</h3>
+    <div id="strip"></div>
+    <div class="tip" id="imgMsg">金框＝直播上正在置頂的。選好一標後按 Ctrl+V 可以貼圖，也可以把照片拖到那一標上。快捷鍵：← → 換標、Enter 置頂、Esc 收起來。</div>
+
+    <h3>改這一標</h3>
+    <div class="row"><input type="text" id="eCode" placeholder="標號" style="flex:0 0 130px"><input type="text" id="eName" placeholder="[店家]品名" style="flex:1 1 200px"><input type="text" id="ePrice" placeholder="$價錢" style="flex:0 0 220px"></div>
     <label>規格（一行一行，會照這樣顯示）<textarea id="eLines" style="min-height:90px"></textarea></label>
-    <div class="row" style="margin-top:6px"><button class="btn ghost" id="eImg">換照片</button><button class="btn ghost" id="eNoImg">拿掉照片</button><button class="btn ghost" id="eNew">＋ 自己新增一標</button><button class="btn ghost" id="eDel">刪掉這一標</button><input type="file" id="fOne" accept="image/*" hidden></div>
+    <div class="row" style="margin-top:6px"><button class="btn ghost" id="eImg">換照片</button><button class="btn ghost" id="eNoImg">拿掉照片</button><button class="btn ghost" id="eDel">刪掉這一標</button><input type="file" id="fOne" accept="image/*" hidden></div>
 
-    <h3>⑥ 播完了</h3>
+    <h3>播完了</h3>
     <div class="row"><span>哪一場</span><select id="xSes" style="flex:0 0 260px"></select>
       <button class="btn ghost" id="xTxt">📄 下載這場 txt</button><button class="btn ghost" id="xWeek">📄 下載完整新週標號.txt</button>
       <button class="btn ghost" id="xImg">🖼 存這場圖片（改好檔名）</button><button class="btn ghost" id="xCopy">📋 複製表格</button></div>
     <div id="xMiss" style="margin-top:8px"></div>
     <table id="expTbl"></table>
-    <div class="tip" style="margin-top:6px">「全部清空」＝開始新的一週（標號、照片都會清掉，記得先下載）。</div>
+    <div class="row" style="margin-top:10px"><button class="btn red" id="clearAll">🗑 開始新的一週（全部清空）</button><span class="tip">標號、照片都會清掉，記得先下載。</span></div>
 
-    <h3>⑤ 樣子和位置</h3>
-    <label><input type="checkbox" id="cPrice"> 顯示價錢</label>
-    <label><input type="checkbox" id="cName"> 顯示[店家]品名</label>
-    <label>放在哪裡<select id="cSide"><option value="l">靠左</option><option value="r">靠右</option></select></label>
-    <label>上下位置 <span id="vY"></span><input type="range" id="cY" min="2" max="88"></label>
-    <label>大小 <span id="vS"></span><input type="range" id="cS" min="60" max="150"></label>
-    <label>底色深淺 <span id="vA"></span><input type="range" id="cA" min="30" max="95"></label>
-    <div class="tip">調完會馬上同步到直播（正在置頂的話）。</div>
+    <details style="margin-top:18px"><summary style="cursor:pointer;color:var(--gold);font-weight:700;font-size:19px">📥 整批匯入（事先做好的記事本、照片）</summary>
+      <div class="tip" style="margin-top:6px">把記事本整段貼進來（「2096標[派對家]背心 / $950 / 白 黑 / 胸39-77長52 / /28000」），會拆成一標一標；同標號會更新。</div>
+      <textarea id="note" placeholder="2096標[派對家]背心&#10;$950&#10;白 黑&#10;胸39-77長52&#10;/28000"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn gold" id="parse">讀取記事本</button>
+        <button class="btn ghost" id="pickF">🖼 選照片（可多選）</button><button class="btn ghost" id="pickD">📁 選整個資料夾</button>
+        <input type="file" id="fF" accept="image/*" multiple hidden><input type="file" id="fD" webkitdirectory multiple hidden></div>
+      <div class="tip">照片檔名有標號就會自動對上（2096.jpg、2096-1.jpg）。</div>
+    </details>
+
+    <details style="margin-top:14px"><summary style="cursor:pointer;color:var(--gold);font-weight:700;font-size:19px">🎨 置頂框的樣子和位置</summary>
+      <label><input type="checkbox" id="cPrice"> 顯示價錢</label>
+      <label><input type="checkbox" id="cName"> 顯示[店家]品名</label>
+      <label>放在哪裡<select id="cSide"><option value="l">靠左</option><option value="r">靠右</option></select></label>
+      <label>上下位置 <span id="vY"></span><input type="range" id="cY" min="2" max="88"></label>
+      <label>大小 <span id="vS"></span><input type="range" id="cS" min="60" max="150"></label>
+      <label>底色深淺 <span id="vA"></span><input type="range" id="cA" min="30" max="95"></label>
+      <div class="tip">調完會馬上同步到直播（正在置頂的話）。</div>
+    </details>
   </div>
 </div>
 <script>
@@ -191,6 +182,7 @@ const QP=(()=>{
     if(pm){o.p1=pm[1].replace(/,/g,'');o.p2=pm[2].replace(/,/g,'');s=s.replace(pm[0],' ');}
     else{pm=s.match(/\$\s*(\d[\d,]*)(?:\s*\/\s*\$?\s*(\d[\d,]*))?/);if(pm){o.p1=pm[1].replace(/,/g,'');o.p2=(pm[2]||'').replace(/,/g,'');s=s.replace(pm[0],' ');}}
     let toks=s.split(/\s+/).filter(Boolean);
+    if(toks.length){const km=toks[0].match(/^(\d+(?:\.\d+)?)([^\d\s.\-~%／\/].*)$/);if(km&&!/\d/.test(km[2]))toks.splice(0,1,km[1],km[2]);}
     if(toks.length&&/^\d+(\.\d+)?$/.test(toks[0])){o.krw=Math.round(parseFloat(toks[0])*1000);toks.shift();}
     const meas=[];
     const GARM_ONLY=new RegExp('^(?:'+GARM+')$');
@@ -307,9 +299,9 @@ if(OV){
     $('imgMsg').textContent=`讀到 ${got.length} 標（新增 ${add}、更新 ${upd}）。`;};
   $('clearAll').onclick=()=>{if(!items.length)return;if(!confirm('清空所有的標和照片（開始新的一週）？\n記得先在 ⑥ 下載 txt 和圖片。'))return;items=[];selI=0;IDB.clear().catch(()=>{});save();paintList();paintEdit();};
   /* 照片：縮小後存起來 */
-  function shrink(file){return new Promise(res=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const k=Math.min(1,420/Math.max(im.width,im.height));
+  function shrink(file){return new Promise(res=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const k=Math.min(1,320/Math.max(im.width,im.height));
     const cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const g=cv.getContext('2d');g.fillStyle='#111';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);
-    URL.revokeObjectURL(u);res(cv.toDataURL('image/jpeg',.78));};im.onerror=()=>{URL.revokeObjectURL(u);res('');};im.src=u;});}
+    URL.revokeObjectURL(u);res(cv.toDataURL('image/jpeg',.72));};im.onerror=()=>{URL.revokeObjectURL(u);res('');};im.src=u;});}
   async function takeFiles(files){files=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic)$/i.test(f.name));let n=0,miss=[];
     files.sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant',{numeric:true}));
     for(const f of files){const base=f.name.replace(/\.[^.]+$/,'');const m=base.match(/^([A-Za-z]*\d+)/);if(!m){miss.push(f.name);continue;}
@@ -324,35 +316,19 @@ if(OV){
   document.addEventListener('paste',async e=>{if(!cur())return;const f=[...(e.clipboardData||{}).items||[]].find(x=>/^image\//.test(x.type));if(!f)return;e.preventDefault();
     await addImage(cur(),f.getAsFile());save();paintList();paintEdit();resendIfLive();const m=`🖼 已把圖存到 ${cur().code}標（第 ${cur().nImg} 張）`;$('imgMsg').textContent=m;const qi=$('qImgMsg');if(qi)qi.textContent=m;});
   /* 清單 */
-  function paintList(){$('list').innerHTML=items.length?items.map((x,i)=>`<div class="it${i===selI?' sel':''}${liveCode===x.code?' live':''}" data-i="${i}">
-      <div class="th" style="${x.img?`background-image:url('${x.img}')`:''}">${x.img?'':'沒有照片'}</div>
-      <div><div class="c">${esc(x.code)}標 ${liveCode===x.code?'<span class="lv">直播中</span>':''}</div><div class="n">${esc(x.name||'')}</div><div class="n">${esc((x.lines||[]).join(' / '))}</div></div></div>`).join('')
-      :'<div class="tip">還沒有任何一標。先在 ① 貼上記事本，或按 ④ 的「＋ 自己新增一標」。</div>';
-    $('list').querySelectorAll('.it').forEach(el=>{const i=+el.dataset.i;el.onclick=()=>{selI=i;SV('sel',selI);paintList();paintEdit();};
-      el.ondblclick=()=>{selI=i;showCur();};
-      el.ondragover=ev=>ev.preventDefault();el.ondrop=async ev=>{ev.preventDefault();const fs=[...ev.dataTransfer.files];if(fs.length){for(const f of fs)await addImage(items[i],f);save();paintList();paintEdit();if(i===selI)resendIfLive();}};});
-    preview();paintStrip();paintExp();}
-  const norm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
-  function hits(){const q=norm($('q').value);if(!q)return items.map((x,i)=>i);
-    const num=/^[a-z]*\d+$/.test(q);
-    const exact=[],start=[],other=[];
-    items.forEach((x,i)=>{const c=norm(x.code);if(c===q)exact.push(i);else if(num?c.startsWith(q)||c.endsWith(q):false)start.push(i);
-      else if(!num&&norm(x.code+x.name+(x.lines||[]).join('')).includes(q))other.push(i);});
-    return exact.concat(start,other);}
-  function paintStrip(){const h=hits(),q=$('q').value.trim();
-    $('strip').innerHTML=h.length?h.map(i=>{const x=items[i];return `<div class="sp${liveCode===x.code?' live':''}${q&&i===h[0]?' hit':''}" data-i="${i}" title="${esc(x.name||'')}"><div class="th" style="${x.img?`background-image:url('${x.img}')`:''}">${x.img?'':'沒照片'}</div><b>${esc(x.code)}</b><small>${esc(x.name||'')}</small></div>`;}).join('')
-      :`<div class="tip">${items.length?'找不到「'+esc(q)+'」':'先在下面 ① 貼上記事本'}</div>`;
-    $('strip').querySelectorAll('.sp').forEach(el=>el.onclick=()=>{selI=+el.dataset.i;showCur();paintEdit();$('q').value='';paintStrip();});
-    const lv=$('strip').querySelector('.sp.live');if(lv&&!q)lv.scrollIntoView({block:'nearest',inline:'center'});}
-  $('q').addEventListener('input',paintStrip);
-  $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const h=hits();if(h.length&&$('q').value.trim()){selI=h[0];showCur();paintEdit();$('q').value='';paintStrip();$('q').blur();}}
-    else if(e.key==='Escape'){$('q').value='';paintStrip();$('q').blur();}});
+  function paintList(){preview();paintStrip();paintExp();}
+  function paintStrip(){
+    $('strip').innerHTML=items.length?items.map((x,i)=>`<div class="sp${liveCode===x.code?' live':''}${i===selI?' sel':''}" data-i="${i}" title="${esc(x.name||'')}"><div class="th" style="${x.img?`background-image:url('${x.img}')`:''}">${x.img?'':'沒照片'}</div><b>${esc(x.code)}</b><small>${esc(x.name||'')}</small></div>`).join('')
+      :'<div class="tip">還沒有任何一標。在上面「⚡ 跟播輸入」打一行，或用下面的「整批匯入」。</div>';
+    $('strip').querySelectorAll('.sp').forEach(el=>{const i=+el.dataset.i;
+      el.onclick=()=>{selI=i;SV('sel',selI);if($('qAuto').checked)showCur();else paintList();paintEdit();};
+      el.ondragover=ev=>ev.preventDefault();
+      el.ondrop=async ev=>{ev.preventDefault();const fs=[...ev.dataTransfer.files];if(fs.length){for(const f of fs)await addImage(items[i],f);save();paintList();paintEdit();if(i===selI)resendIfLive();}};});}
   function paintEdit(){const x=cur();['eCode','eName','ePrice','eLines'].forEach(id=>$(id).disabled=!x);
     $('eCode').value=x?x.code:'';$('eName').value=x?x.name||'':'';$('ePrice').value=x?x.price||'':'';$('eLines').value=x?(x.lines||[]).join('\n'):'';preview();}
   let edT=0;['eCode','eName','ePrice','eLines'].forEach(id=>$(id).addEventListener('input',()=>{const x=cur();if(!x)return;
     if(x.q){x.krw=x.q.krw;x.miss=x.q.missing;x.q=null;}x.code=$('eCode').value.trim();x.name=$('eName').value.trim();x.price=$('ePrice').value.trim();x.lines=$('eLines').value.split('\n').map(s=>s.trim()).filter(Boolean);
     save();clearTimeout(edT);edT=setTimeout(()=>{paintList();resendIfLive();},400);preview();}));
-  $('eNew').onclick=()=>{const last=items[items.length-1];const n=last?String((parseInt(last.code.replace(/\D/g,''))||0)+1):'1';items.push({id:uid(),code:n,name:'',price:'',lines:[],img:''});selI=items.length-1;save();paintList();paintEdit();$('eCode').focus();};
   $('eDel').onclick=()=>{if(!cur())return;if(!confirm(`刪掉 ${cur().code}標？`))return;items.splice(selI,1);selI=Math.max(0,Math.min(selI,items.length-1));save();paintList();paintEdit();};
   /* 置頂 */
   const pinOf=x=>({code:x.code,name:x.name,price:x.price,lines:x.lines,img:x.img});
@@ -363,7 +339,7 @@ if(OV){
   $('prev').onclick=()=>{if(selI>0){selI--;showCur();paintEdit();}};
   $('next').onclick=()=>{if(selI<items.length-1){selI++;showCur();paintEdit();}};
   document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
-    if(/^[0-9A-Za-z]$/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){$('q').focus();return;}
+    if(e.key.length===1&&e.key!==' '&&!e.ctrlKey&&!e.metaKey&&!e.altKey){$('qIn').focus();return;}
     if(e.key==='ArrowRight'){e.preventDefault();$('next').click();}else if(e.key==='ArrowLeft'){e.preventDefault();$('prev').click();}
     else if(e.key==='Enter'){e.preventDefault();showCur();}else if(e.key==='Escape'){$('hide').click();}});
   /* 樣子 */
@@ -398,15 +374,16 @@ if(OV){
     if(/^\s*[A-Za-z]*\d+\s*標/.test(raw)&&raw.includes('\n')){const got=parseNote(raw);if(got.length){let last=-1;got.forEach(g=>{const i=findCode(g.code);if(i>=0){items[i]=Object.assign(items[i],{name:g.name,price:g.price,lines:g.lines,krw:g.krw||items[i].krw,q:null,miss:[]});last=i;}else{g.ses=sesOf();items.push(g);last=items.length-1;}});
       $('qIn').value='';afterChange(last,'已更新');return;}}
     raw=raw.replace(/\n/g,' ');
+    const PRICE_RE=/發瘋\s*\$?\s*\d[\d,]*\s*\/?\s*直播\s*\$?\s*\d[\d,]*|[$＄]\s*\d[\d,]*(?:\s*[\/／]\s*[$＄]?\s*\d[\d,]*)?/;
     // 改價格
     let m=raw.match(/^([A-Za-z]*\d{3,6})?\s*改價格?\s*\$?\s*(\d[\d,]*)(?:\s*\/\s*\$?\s*(\d[\d,]*))?\s*$/);
-    if(m){const i=m[1]?findCode(m[1]):(LS('lastQ',-1)>=0?findCode(LS('lastQ','')):selI);if(i<0){alert('找不到這一標');return;}const it=items[i];
-      if(it.q){it.q.p1=m[2].replace(/,/g,'');it.q.p2=(m[3]||'').replace(/,/g,'');it.q.missing=it.q.missing.filter(x=>x!=='價格');applyQ(it);}else it.price=m[3]?`發瘋$${m[2]}／直播$${m[3]}`:'$'+m[2];
+    if(m){const lc=findCode(LS('lastQ',''));const i=m[1]?findCode(m[1]):(lc>=0?lc:selI);if(i<0){alert('找不到這一標');return;}const it=items[i];
+      if(it.q){it.q.p1=m[2].replace(/,/g,'');it.q.p2=(m[3]||'').replace(/,/g,'');it.q.missing=it.q.missing.filter(x=>x!=='價格');it.q.raw=it.q.raw.replace(PRICE_RE,'').trim()+' $'+it.q.p1+(it.q.p2?'/$'+it.q.p2:'');applyQ(it);}else it.price=m[3]?`發瘋$${m[2]}／直播$${m[3]}`:'$'+m[2];
       $('qIn').value='';afterChange(i,'已改價格');return;}
     // 3055 補 ...
     m=raw.match(/^([A-Za-z]*\d{3,6})\s*(?:補|加)\s*(.+)$/);
     if(m&&findCode(m[1])>=0&&items[findCode(m[1])].q){const i=findCode(m[1]),it=items[i],o=it.q;const ex=QP.parse('0 '+m[2]);
-      let base=o.raw;if(ex.p1)base=base.replace(/發瘋\s*\$?\s*\d[\d,]*\s*\/?\s*直播\s*\$?\s*\d[\d,]*|\$\s*\d[\d,]*(?:\s*\/\s*\$?\s*\d[\d,]*)?/,'');
+      let base=o.raw;if(ex.p1)base=base.replace(PRICE_RE,'');
       const nq=QP.parse(base+' '+m[2]);Object.assign(nq,{store:o.store,sale:o.sale});if(!nq.name)nq.name=o.name;it.q=nq;applyQ(it);$('qIn').value='';afterChange(i,'已補上');return;}
     // 3000 改 69 套裝 米 灰 黑 …（整行重打）＝整標重排，圖片保留
     m=raw.match(/^([A-Za-z]*\d{3,6})\s*(?:改成?|重排|重打)\s*[:：]?\s*(\d.{7,})$/);
@@ -415,7 +392,7 @@ if(OV){
     // 2993杏改綠
     m=raw.match(/^([A-Za-z]*\d{3,6})\s*(.+?)改(.+)$/);
     if(m&&findCode(m[1])>=0&&m[2].trim()&&m[3].trim()){const i=findCode(m[1]),it=items[i],a=m[2].trim(),b=m[3].trim();let hit=false;const r=x=>{if(x.includes(a)){hit=true;return x.split(a).join(b);}return x;};
-      if(it.q){it.q.cs=it.q.cs.map(r);it.q.feats=it.q.feats.map(r);it.q.meas=it.q.meas.map(r);if(!hit)it.q.name=r(it.q.name);applyQ(it);}else{it.lines=it.lines.map(r);if(!hit)it.name=r(it.name);}
+      if(it.q){it.q.cs=it.q.cs.map(r);it.q.feats=it.q.feats.map(r);it.q.meas=it.q.meas.map(r);if(!hit)it.q.name=r(it.q.name);if(hit)it.q.raw=it.q.raw.split(a).join(b);applyQ(it);}else{it.lines=it.lines.map(r);if(!hit)it.name=r(it.name);}
       if(!hit){alert(`${m[1]}標裡找不到「${a}」`);return;}$('qIn').value='';afterChange(i,'已修改');return;}
     // 新的一標
     const q=QP.parse(raw);Object.assign(q,{store:qs.store,sale:qs.sale});
@@ -429,7 +406,7 @@ if(OV){
     const nextN=(parseInt(code.replace(/\D/g,''))||0)+1;qs.next=code.replace(/\d+$/,'')+nextN;SV('qs',qs);paintQs();SV('lastQ',code);
     $('qIn').value='';afterChange(findCode(code));}
   $('qIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();qSubmit();}});
-  $('qStore').addEventListener('change',()=>{if(qs.store)$('imgMsg').textContent='換場：'+sesOf();paintExp();});
+  $('qStore').addEventListener('change',paintExp);
   /* ===== ⑥ 播完了 ===== */
   const SES_NOTE='（記事本匯入）';
   const sesList=()=>{const a=[];items.forEach(x=>{const k=x.ses||SES_NOTE;if(!a.includes(k))a.push(k);});return a;};

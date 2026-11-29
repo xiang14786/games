@@ -90,9 +90,7 @@ h1{font-size:17px;margin:0 4px 0 0;color:var(--gold);white-space:nowrap}
       <button class="s" id="vibeBtn">🌈 彈幕＋愛心雨：關</button>
       <span>透明度 <input type="range" id="vop" min="20" max="100" step="5" style="accent-color:#c6a0ff"> <b id="vopV"></b></span>
       <button class="s off" id="vibeSet">⚙️ 彈幕設定</button>
-      <button class="s off" id="pinSet" style="border-color:#e2c28a;color:#f0d49c">📌 置頂框</button>
-      <button class="s off" id="qaSet" style="border-color:#e2c28a;color:#f0d49c">💬 觀眾提問</button>
-      <button class="s off" id="swSet" style="border-color:#ff8fb3;color:#ffb3cb">💗 甜甜價</button>
+      <button class="s off" id="liveSet" style="border-color:#e2c28a;color:#f0d49c">🎛 直播控制台（置頂框・甜甜價・提問）</button>
     </div>
   </header>
   <details id="url"><summary>⚙️ 連線設定（平常不用動）</summary><div style="margin-top:8px"><span id="sess">連線代碼 <input id="sid"></span>　手機 PRISM 網址：<span id="ovUrl"></span><button id="cp">複製</button></div></details>
@@ -220,9 +218,7 @@ if(OV){
   let vopUI=LS('vop',55),vT=0;const paintVop=()=>{if(document.activeElement!==$('vop'))$('vop').value=vopUI;$('vopV').textContent=vopUI+'%';};paintVop();
   $('vop').addEventListener('input',()=>{vopUI=+$('vop').value;SV('vop',vopUI);paintVop();clearTimeout(vT);vT=setTimeout(()=>send({hubVop:vopUI}),60);});
   $('vibeSet').onclick=()=>window.open(gameUrl('vibe','record'),'_blank');
-  $('pinSet').onclick=()=>window.open(gameUrl('pin','record'),'pinCtl');
-  $('qaSet').onclick=()=>window.open(gameUrl('qa','record'),'qaCtl');
-  $('swSet').onclick=()=>window.open(gameUrl('sweet','record'),'swCtl');
+  $('liveSet').onclick=()=>window.open(gameUrl('live','record'),'liveCtl');
   function paintPause(){const b=$('pauseBtn');if(!curRec||curRec==='none'){b.style.display='none';return;}b.style.display='inline-block';
     b.className=pausedUI?'hid':'shown';b.textContent=pausedUI?'🙈 沒顯示｜▶ 按這裡顯示到直播':'👁 顯示中｜■ 按這裡隱藏';}
   $('pauseBtn').onclick=()=>{pausedUI=!pausedUI;if(!pausedUI&&curRec&&phoneGame!==curRec){send({hubGame:curRec});setTimeout(()=>send({hubPause:false}),700);}else send({hubPause:pausedUI});paintPause();};
