@@ -25,7 +25,7 @@ textarea{min-height:120px;font-size:16px}
 .tip{color:var(--sub);font-size:15px}
 label{display:block;margin-top:6px}
 input[type=range]{width:100%}
-#ctlBar{position:sticky;top:-16px;z-index:3;background:var(--panel);padding:8px 0 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+#ctlBar{background:var(--panel);padding:8px 0 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
 #ctlBar .btn{font-size:19px;padding:12px 18px}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 #q{font-size:16px;padding:6px 12px}
@@ -33,7 +33,7 @@ input[type=range]{width:100%}
 #qbox .inl{display:inline-flex;gap:4px;align-items:center;margin:0;white-space:nowrap}
 #qIn{width:100%;min-height:52px;max-height:160px;font-size:19px;font-weight:700;border:2px solid var(--gold);resize:vertical}
 #qOut{margin-top:8px;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
-#qOut pre{margin:0;background:#151820;border-radius:10px;padding:8px 12px;font:600 17px/1.5 "Microsoft JhengHei",sans-serif;white-space:pre-wrap;flex:1 1 260px;color:#fff}
+#qOut pre{margin:0;background:#151820;border-radius:10px;padding:8px 12px;font:600 17px/1.5 "Microsoft JhengHei",sans-serif;white-space:pre-wrap;word-break:break-all;flex:1 1 260px;color:#fff;max-height:30vh;overflow:auto}
 #qOut .side{flex:0 0 auto;display:flex;flex-direction:column;gap:6px;font-size:16px}
 .miss{color:#ffb070;font-weight:700}
 .nx{color:var(--gold);font-weight:800;font-size:18px}
@@ -156,7 +156,8 @@ const QP=(()=>{
   const SIZE_RE=/^(XXS|XS|S|M|L|XL|XXL|XXXL|2XL|3XL|4XL|F|FREE)$/i;
   const GARM='背心|罩衫|罩|上衣|外套|襯衫|開衫|針織|短褲|長褲|褲子|褲|短裙|長裙|裙子|裙|洋裝|內搭|吊帶|小可愛|T恤';
   const LAB='胸圍|胸|肩寬|肩|衣長|袖長|袖口|袖|腰圍|腰|臀圍|臀|褲襠|褲檔|前襠|後襠|襠|檔|大腿圍|大腿|小腿|褲管|褲口|下擺|擺圍|擺|立領|翻領|領口|領圍|領|帽長|帽|裙長|褲長|長|寬|高|深|底寬|提把|肩帶';
-  const PIECE=new RegExp('('+LAB+')|('+GARM+')|(\\d+(?:\\.\\d+)?(?:\\s*[-~]\\s*\\d+(?:\\.\\d+)?)?)|(是)|(XXL|XXXL|2XL|3XL|XL|XS|FREE|S|M|L|F)','gi');
+  const GARM_P=GARM.replace('|褲子|褲|','|褲子|褲(?![襠檔管口長])|').replace('|裙子|裙|','|裙子|裙(?!長)|');
+  const PIECE=new RegExp('('+GARM_P+')|('+LAB+')|(\\d+(?:\\.\\d+)?(?:\\s*[-~]\\s*\\d+(?:\\.\\d+)?)?)|(是)|(XXL|XXXL|2XL|3XL|XL|XS|FREE|S|M|L|F)','gi');
   const MEAS_ONLY=new RegExp('^(?:'+GARM+'|'+LAB+'|\\d+(?:\\.\\d+)?|[-~]|是|XXL|XXXL|2XL|3XL|XL|XS|FREE|S|M|L|F|\\s)+$','i');
   const NORM={'胸圍':'胸','肩寬':'肩','腰圍':'腰','臀圍':'臀','褲襠':'檔','褲檔':'檔','襠':'檔','衣長':'長','褲長':'長','裙長':'長','大腿圍':'大腿'};
   const nl=l=>NORM[l]||l;
@@ -165,7 +166,7 @@ const QP=(()=>{
   const DEF={top:['胸','長'],pants:['腰','臀','長','檔'],short:['腰','臀','長'],skirt:['腰','臀','長']};
   function parseMeasure(str){/* 回傳 groups:[{garm,size,vals:[{l,v}]}] */
     const groups=[];let g=null,pend=null;const toks=[];let m;PIECE.lastIndex=0;
-    while((m=PIECE.exec(str))){toks.push(m[1]?{t:'l',v:m[1]}:m[2]?{t:'g',v:m[2]}:m[3]?{t:'n',v:m[3].replace(/\s/g,'').replace('~','-')}:m[4]?{t:'is'}:{t:'s',v:m[5].toUpperCase()});}
+    while((m=PIECE.exec(str))){toks.push(m[1]?{t:'g',v:m[1]}:m[2]?{t:'l',v:m[2]}:m[3]?{t:'n',v:m[3].replace(/\s/g,'').replace('~','-')}:m[4]?{t:'is'}:{t:'s',v:m[5].toUpperCase()});}
     const ng=()=>{g={garm:'',size:'',vals:[]};groups.push(g);};
     for(let i=0;i<toks.length;i++){const k=toks[i];
       if(k.t==='g'){ng();g.garm=gName(k.v);pend=null;continue;}
@@ -192,7 +193,9 @@ const QP=(()=>{
     let toks=s.split(/\s+/).filter(Boolean);
     if(toks.length&&/^\d+(\.\d+)?$/.test(toks[0])){o.krw=Math.round(parseFloat(toks[0])*1000);toks.shift();}
     const meas=[];
-    toks.forEach(t=>{
+    const GARM_ONLY=new RegExp('^(?:'+GARM+')$');
+    toks.forEach((t,ti)=>{
+      if(o.name&&GARM_ONLY.test(t)&&/^f?\d/i.test(toks[ti+1]||'')){meas.push(t);return;}
       if(COLOR_RE.test(t)||SIZE_RE.test(t)){o.cs.push(SIZE_RE.test(t)?t.toUpperCase():t);return;}
       let cm=t.match(COLORN_RE);if(cm){o.cs.push(cm[1]);o.feats.push('限量'+cm[2]+'件');return;}
       if(/\d/.test(t)&&MEAS_ONLY.test(t)){meas.push(t);return;}
@@ -238,7 +241,7 @@ function renderCard(host,pin,cfg,on,anim=true){
   cfg=Object.assign({},DEFCFG,cfg||{});
   c.style.setProperty('--s',cfg.s/100);c.style.setProperty('--bgA',cfg.a/100);
   c.style.top=cfg.y+'cqh';c.style.left=cfg.side==='l'?'3cqw':'auto';c.style.right=cfg.side==='r'?'3cqw':'auto';
-  const lines=(pin.lines||[]).filter(Boolean).slice(0,6);
+  const lines=(pin.lines||[]).filter(Boolean).slice(0,7).map(l=>{const a=[...String(l)];return a.length>26?a.slice(0,26).join('')+'…':l;});
   c.innerHTML=(pin.img?`<div class="im" style="background-image:url('${pin.img}')"></div>`:'')+
     `<div class="tx"><div class="cd">${esc(pin.code)}<small>標</small></div>`+
     (cfg.name&&pin.name?`<div class="nm">${esc(pin.name)}</div>`:'')+
@@ -405,9 +408,13 @@ if(OV){
     if(m&&findCode(m[1])>=0&&items[findCode(m[1])].q){const i=findCode(m[1]),it=items[i],o=it.q;const ex=QP.parse('0 '+m[2]);
       let base=o.raw;if(ex.p1)base=base.replace(/發瘋\s*\$?\s*\d[\d,]*\s*\/?\s*直播\s*\$?\s*\d[\d,]*|\$\s*\d[\d,]*(?:\s*\/\s*\$?\s*\d[\d,]*)?/,'');
       const nq=QP.parse(base+' '+m[2]);Object.assign(nq,{store:o.store,sale:o.sale});if(!nq.name)nq.name=o.name;it.q=nq;applyQ(it);$('qIn').value='';afterChange(i,'已補上');return;}
+    // 3000 改 69 套裝 米 灰 黑 …（整行重打）＝整標重排，圖片保留
+    m=raw.match(/^([A-Za-z]*\d{3,6})\s*(?:改成?|重排|重打)\s*[:：]?\s*(\d.{7,})$/);
+    if(m&&findCode(m[1])>=0&&/\s/.test(m[2])){const i=findCode(m[1]),it=items[i];const nq=QP.parse(m[2]);
+      Object.assign(nq,{store:it.q?it.q.store:qs.store,sale:it.q?it.q.sale:qs.sale});it.q=nq;it.miss=[];applyQ(it);$('qIn').value='';afterChange(i,'已整標重排');return;}
     // 2993杏改綠
     m=raw.match(/^([A-Za-z]*\d{3,6})\s*(.+?)改(.+)$/);
-    if(m&&findCode(m[1])>=0){const i=findCode(m[1]),it=items[i],a=m[2].trim(),b=m[3].trim();let hit=false;const r=x=>{if(x.includes(a)){hit=true;return x.split(a).join(b);}return x;};
+    if(m&&findCode(m[1])>=0&&m[2].trim()&&m[3].trim()){const i=findCode(m[1]),it=items[i],a=m[2].trim(),b=m[3].trim();let hit=false;const r=x=>{if(x.includes(a)){hit=true;return x.split(a).join(b);}return x;};
       if(it.q){it.q.cs=it.q.cs.map(r);it.q.feats=it.q.feats.map(r);it.q.meas=it.q.meas.map(r);if(!hit)it.q.name=r(it.q.name);applyQ(it);}else{it.lines=it.lines.map(r);if(!hit)it.name=r(it.name);}
       if(!hit){alert(`${m[1]}標裡找不到「${a}」`);return;}$('qIn').value='';afterChange(i,'已修改');return;}
     // 新的一標
