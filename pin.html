@@ -223,7 +223,7 @@ const SERVER=QS.get('server')||'wss://io.socialstream.ninja';
 const LS=(k,d)=>{try{const v=localStorage.getItem('pn_'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}};
 const SV=(k,v)=>{try{localStorage.setItem('pn_'+k,JSON.stringify(v));return true;}catch(e){return false;}};
 let sid=QS.get('session')||'JUVRjNBuLH';
-const DEFCFG={price:true,name:true,side:'l',y:14,s:100,a:78};
+const DEFCFG={price:true,name:false,side:'l',y:5,s:86,a:55};
 const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 
 /* 卡片畫法：手機和預覽共用 */

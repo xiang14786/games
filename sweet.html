@@ -117,7 +117,9 @@ const SERVER=QS.get('server')||'wss://io.socialstream.ninja';
 const LS=(k,d,p='sw_')=>{try{const v=localStorage.getItem(p+k);return v==null?d:JSON.parse(v);}catch(e){return d;}};
 const SV=(k,v)=>{try{localStorage.setItem('sw_'+k,JSON.stringify(v));}catch(e){}};
 let sid=QS.get('session')||'JUVRjNBuLH';
-const DEFCFG={goal:5,sec:40,show:30,kw:'甜甜價,甜甜',side:'r',y:30,s:100};
+const DEFCFG={goal:5,sec:40,show:30,kw:'甜甜價,甜甜',side:'r',y:2,s:70};
+/* 一次性：位置改到最右上、縮小一點才不會蓋到左上的置頂框（tr_done） */
+try{if(!localStorage.getItem('sw_tr_done')){const r=localStorage.getItem('sw_cfg');if(r){const o=JSON.parse(r);o.side='r';o.y=2;o.s=70;localStorage.setItem('sw_cfg',JSON.stringify(o));}localStorage.setItem('sw_tr_done','1');}}catch(e){}
 const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 
 /* 畫面：S = {ph:'idle|run|unlock|price|fail', code, n, goal, left(秒), last, p1, p2, cfg} */
