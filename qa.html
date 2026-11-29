@@ -76,6 +76,7 @@ body.ov #wrap{display:none}
     <h3>③ 樣子和位置</h3>
     <label>放在哪一邊<select id="cSide"><option value="l">左下</option><option value="r">右下</option></select></label>
     <label>離底部的高度 <span id="vB"></span><input type="range" id="cB" min="0" max="40"></label>
+    <label>大小 <span id="vS"></span><input type="range" id="cS" min="40" max="100"></label>
     <label>顯示幾秒<select id="cDur"><option>15</option><option>20</option><option selected>30</option><option>45</option><option>60</option></select></label>
     <label><input type="checkbox" id="cName" checked> 顯示提問的人的名字</label>
     <div class="tip">提醒：FB 手機版的留言會蓋在畫面下方，觀眾看直播時下面那一塊比較容易被擋，可以把高度往上調。</div>
@@ -87,7 +88,7 @@ const SERVER=QS.get('server')||'wss://io.socialstream.ninja';
 const LS=(k,d)=>{try{const v=localStorage.getItem('qa_'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}};
 const SV=(k,v)=>{try{localStorage.setItem('qa_'+k,JSON.stringify(v));}catch(e){}};
 let sid=QS.get('session')||'JUVRjNBuLH';
-const DEFCFG={side:'l',b:4,dur:30,name:true};
+const DEFCFG={side:'l',b:4,dur:30,name:true,s:65};
 const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const HAIR=['#3a2618','#6b4226','#1d1a1a','#8a5a32','#b9875a'],TOP=['#e8cfc0','#c9d8e8','#f3e3b5','#d8c8e8','#cfe3cf'];
 /* 背對鏡頭、舉手的觀眾 */
@@ -98,7 +99,7 @@ function renderQA(host,q,cfg,on){cfg=Object.assign({},DEFCFG,cfg||{});
   let w=host.querySelector('.qa');if(!w){w=document.createElement('div');w.className='qa';host.appendChild(w);}
   if(!q){w.classList.remove('on');return;}
   const txt=String(q.q||'').trim(),len=[...txt].length;const fs=len<=10?6.6:len<=22?5.6:len<=40?4.7:len<=70?4:3.4;
-  w.className='qa '+(cfg.side==='r'?'r':'l');w.style.setProperty('--by',cfg.b);
+  w.className='qa '+(cfg.side==='r'?'r':'l');w.style.setProperty('--by',cfg.b);w.style.transform=`scale(${(cfg.s||65)/100})`;w.style.transformOrigin=cfg.side==='r'?'100% 100%':'0 100%';
   w.innerHTML=`<div class="who">${person(q.seed||0)}</div><div class="bb" style="--fs:${fs}cqw">${cfg.name&&q.n?`<div class="n">${esc(q.n)} 問：</div>`:''}<div class="t">${esc(txt)}</div><div class="bar"><i></i></div></div>`;
   if(on){void w.offsetWidth;requestAnimationFrame(()=>w.classList.add('on'));const bar=w.querySelector('.bar i');bar.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:Math.max(1,q.left||cfg.dur)*1000,easing:'linear',fill:'forwards'});}}
 
@@ -146,9 +147,9 @@ if(OV){
   function paintSt(){const ok=Date.now()-seen<45000,left=Math.max(0,Math.ceil((liveUntil-Date.now())/1000));
     $('st').innerHTML=(ok?'<b style="color:#8fe39a">✅ 手機已連上</b>':'<span style="color:#ffb070">⚠️ 手機還沒連上（手機 PRISM 的總台圖層要重新整理過一次）</span>')+'　・　'+(left?`<b style="color:var(--gold)">💬 直播上顯示中，還有 ${left} 秒</b>`:'直播上沒有顯示提問');}
   setInterval(()=>{paintSt();},1000);setInterval(()=>send({qaPing:1}),10000);
-  function paintCfg(){$('cSide').value=cfg.side;$('cB').value=cfg.b;$('vB').textContent=cfg.b+'%';$('cDur').value=String(cfg.dur);$('cName').checked=cfg.name;$('durTxt').textContent=cfg.dur;}
-  function cfgChanged(){cfg={side:$('cSide').value,b:+$('cB').value,dur:+$('cDur').value,name:$('cName').checked};SV('cfg',cfg);paintCfg();demo();}
-  ['cSide','cB','cDur','cName'].forEach(id=>$(id).addEventListener('input',cfgChanged));
+  function paintCfg(){$('cSide').value=cfg.side;$('cB').value=cfg.b;$('vB').textContent=cfg.b+'%';$('cDur').value=String(cfg.dur);$('cS').value=cfg.s;$('vS').textContent=cfg.s+'%';$('cName').checked=cfg.name;$('durTxt').textContent=cfg.dur;}
+  function cfgChanged(){cfg={side:$('cSide').value,b:+$('cB').value,dur:+$('cDur').value,name:$('cName').checked,s:+$('cS').value};SV('cfg',cfg);paintCfg();demo();}
+  ['cSide','cB','cDur','cName','cS'].forEach(id=>$(id).addEventListener('input',cfgChanged));
   function demo(){if(liveKey)return;renderQA($('stage'),{n:'王小美',q:'請問這件 M 腰圍多少？我 160 公分 52 公斤穿得下嗎？',seed:7,left:cfg.dur},cfg,true);}
   paintCfg();paintCm();connect();listen();paintSt();demo();
 }

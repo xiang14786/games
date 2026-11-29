@@ -88,7 +88,9 @@ const rid=()=>'shine'+Math.random().toString(36).slice(2,9);
 (function(){try{const P='gd_';if(localStorage.getItem(P+'cd5_done'))return;['cfg','cfg2','cfgR'].forEach(k=>{const r=localStorage.getItem(P+k);if(!r)return;const o=JSON.parse(r);o.cd=5;localStorage.setItem(P+k,JSON.stringify(o));});localStorage.setItem(P+'cd5_done','1');}catch(e){}})();
 /* 一次性：新預設 */
 (function(){try{const P='gd_';if(localStorage.getItem(P+'d3_done'))return;['cfg','cfg2','cfgR'].forEach(k=>{const r=localStorage.getItem(P+k);if(!r)return;const o=JSON.parse(r);o.chars='我愛看SHINE欣';o.dur=2;localStorage.setItem(P+k,JSON.stringify(o));});localStorage.removeItem(P+'cells');localStorage.removeItem(P+'phase');localStorage.setItem(P+'d3_done','1');}catch(e){}})();
-let cfg=Object.assign({chars:'我愛看SHINE欣',pos:'tr',maxHp:5,cd:5,dur:2,prizeTop:'購物金10元',prizeCell:''},LS('cfg',{}));
+/* 一次性：九宮格從上面改到下面（bot_done） */
+(function(){try{const P='gd_';if(localStorage.getItem(P+'bot_done'))return;['cfg','cfg2','cfgR'].forEach(k=>{const r=localStorage.getItem(P+k);if(!r)return;const o=JSON.parse(r);if(o.pos&&o.pos[0]==='t'){o.pos='b'+o.pos[1];localStorage.setItem(P+k,JSON.stringify(o));}});localStorage.setItem(P+'bot_done','1');}catch(e){}})();
+let cfg=Object.assign({chars:'我愛看SHINE欣',pos:'br',maxHp:5,cd:5,dur:2,prizeTop:'購物金10元',prizeCell:''},LS('cfg',{}));
 let sid=QS.get('session')||LS('sid','')||rid();SV('sid',sid);
 if(OV){const c=LS('cfgR',null);if(c)Object.assign(cfg,c);}
 let wins=LS('wins',[]);
