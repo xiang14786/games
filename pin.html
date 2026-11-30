@@ -41,8 +41,9 @@ input[type=range]{width:100%}
 #eBox{background:#20242c;border:1px solid #3a404c;border-radius:14px;padding:8px 12px 10px}
 .erow{display:flex;gap:10px;flex-wrap:wrap}
 .erow label{flex:1 1 110px;margin-top:4px;font-size:15px;color:var(--sub)}
-.erow input[type=text]{font-size:18px;font-weight:700}
-.erow textarea{min-height:104px;font-size:17px;font-weight:600}
+.erow input[type=text]{font-size:17px;font-weight:700;padding:7px 10px}
+.erow textarea{min-height:92px;font-size:16px;font-weight:600;padding:7px 10px}
+#eBox{max-width:1000px}
 #qSel{margin-top:6px;font-size:16px;color:#cfe0ff}
 #qSel b{color:var(--gold)}
 #expTbl{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}
@@ -115,9 +116,16 @@ body.ov #wrap{display:none}
 
     <h3 id="eHead">✏️ 改這一標</h3>
     <div id="eBox">
-      <div class="erow"><label>標號<input type="text" id="eCode"></label><label>店家<input type="text" id="eStore"></label><label style="flex:2 1 180px">品名<input type="text" id="eName"></label><label class="inl" style="align-self:flex-end;padding-bottom:10px"><input type="checkbox" id="eSale"> [特價]</label></div>
-      <div class="erow"><label style="flex:2 1 220px">價錢（兩個價錢打 1599/1620）<input type="text" id="ePrice" placeholder="1699"></label><label>韓幣（千）<input type="text" id="eKrw" placeholder="69"></label><label style="flex:2 1 220px">顏色／尺寸（空白分開）<input type="text" id="eCs" placeholder="黑 白 S M L"></label></div>
-      <div class="erow"><label style="flex:1 1 300px">尺寸數字（一行一個）<textarea id="eMeas" placeholder="S腰34臀60長106檔34"></textarea></label><label style="flex:1 1 300px">特色（一行一個）<textarea id="eFeats" placeholder="牛仔&#10;口袋"></textarea></label></div>
+      <div class="erow">
+        <label style="flex:0 0 96px">標號<input type="text" id="eCode"></label>
+        <label style="flex:0 0 120px">店家<input type="text" id="eStore"></label>
+        <label style="flex:0 0 170px">品名<input type="text" id="eName"></label>
+        <label style="flex:0 0 150px">價錢<input type="text" id="ePrice" placeholder="1699 或 1599/1620" title="兩個價錢打 1599/1620"></label>
+        <label style="flex:0 0 84px">韓幣（千）<input type="text" id="eKrw" placeholder="69"></label>
+        <label style="flex:1 1 150px;max-width:300px">顏色／尺寸<input type="text" id="eCs" placeholder="黑 白 S M L"></label>
+        <label class="inl" style="flex:0 0 auto;align-self:flex-end;padding-bottom:8px"><input type="checkbox" id="eSale"> [特價]</label>
+      </div>
+      <div class="erow"><label style="flex:0 1 330px">尺寸數字（一行一個）<textarea id="eMeas" placeholder="S腰34臀60長106檔34"></textarea></label><label style="flex:0 1 330px">特色（一行一個）<textarea id="eFeats" placeholder="牛仔&#10;口袋"></textarea></label></div>
       <div class="row" style="margin-top:6px"><button class="btn ghost" id="eImg">換照片</button><button class="btn ghost" id="eNoImg">拿掉照片</button><button class="btn ghost" id="eDel">刪掉這一標</button><span id="eSaved" style="color:#8fe39a;font-weight:700"></span><input type="file" id="fOne" accept="image/*" hidden></div>
     </div>
 
@@ -195,23 +203,28 @@ const QP=(()=>{
     let toks=s.split(/\s+/).filter(Boolean);
     if(toks.length){const km=toks[0].match(/^(\d+(?:\.\d+)?)([^\d\s.\-~%／\/].*)$/);if(km&&!/\d/.test(km[2]))toks.splice(0,1,km[1],km[2]);}
     if(toks.length&&/^\d+(\.\d+)?$/.test(toks[0])){o.krw=Math.round(parseFloat(toks[0])*1000);toks.shift();}
-    const meas=[];
+    const meas=[];let suitTok='';
     const GARM_ONLY=new RegExp('^(?:'+GARM+')$');
     toks.forEach((t,ti)=>{
       if(o.name&&GARM_ONLY.test(t)&&/^f?\d/i.test(toks[ti+1]||'')){meas.push(t);return;}
       if(COLOR_RE.test(t)||SIZE_RE.test(t)){o.cs.push(SIZE_RE.test(t)?t.toUpperCase():t);return;}
       let cm=t.match(COLORN_RE);if(cm){o.cs.push(cm[1]);o.feats.push('限量'+cm[2]+'件');return;}
       if(/\d/.test(t)&&MEAS_ONLY.test(t)){meas.push(t);return;}
+      if(!/\d/.test(t)&&/^[^+＋]+[+＋][^+＋]+$/.test(t)){suitTok=t.replace(/＋/g,'+');return;}
       if(!o.name&&!/\d/.test(t)){o.name=t;return;}
       o.feats.push(t.replace(/沒(?=抽繩|口袋|拉鍊|拉鏈|內襯|彈性|鈕扣|釦子|襯)/g,'無'));});
     const type=kind(o.name);
     let groups=parseMeasure(meas.join(' '));
     const garms=groups.filter(g=>g.garm);
-    if(garms.length>=2){o.suit=garms.map(g=>g.garm).join('+');groups.forEach(g=>fill(g,kind(g.garm)));o.meas=groups.map(gStr);}
-    else{groups.forEach(g=>fill(g,type));
+    const sp=suitTok?suitTok.split('+'):[];
+    if(sp.length>=2&&groups.length===1&&!groups[0].garm&&groups[0].vals.every(x=>!x.l)){const need=sp.map(n=>(DEF[kind(n)]||DEF.top).length);
+      if(need.reduce((x,y)=>x+y,0)===groups[0].vals.length){const v=groups[0].vals;let k=0;groups=need.map(n=>({garm:'',size:'',vals:v.slice(k,k+=n)}));}}
+    if(garms.length<2&&sp.length>=2&&groups.length===sp.length){o.suit=suitTok;groups.forEach((g,i)=>fill(g,kind(sp[i])));o.meas=groups.map(gStr);}
+    else if(garms.length>=2){o.suit=garms.map(g=>g.garm).join('+');groups.forEach(g=>fill(g,kind(g.garm)));o.meas=groups.map(gStr);}
+    else{if(suitTok)o.suit=suitTok;groups.forEach(g=>fill(g,type));
       const sizes=o.cs.filter(c=>SIZE_RE.test(c)&&!/^F(REE)?$/i.test(c));
       if(groups.length===1&&sizes.length>=2){const g=groups[0];let base=g.size?sizes.indexOf(g.size):0;if(base<0)base=0;
-        const inc={'腰':2,'臀':2,'長':(type==='short'||type==='pants')?1:2,'檔':type==='pants'?1:0};
+        const inc={'腰':2,'臀':2,'長':1,'檔':1,'大腿':1};
         o.meas=sizes.map((sz,i)=>sz+g.vals.map(x=>x.l+add(x.v,(inc[x.l]||0)*(i-base))).join(''));}
       else o.meas=groups.map(g=>(g.size&&sizes.length>=1?g.size:'')+gStr(g));}
     return recalc(o);}
@@ -228,7 +241,7 @@ const QP=(()=>{
     const full=parse(`0 ${q.name||'品名'} ${q.cs.join(' ')} ${rest}`);
     if(full.p1){q.p1=full.p1;q.p2=full.p2;ch.push('價錢');}
     const cs=[...new Set(full.cs)];if(cs.length>q.cs.length){q.cs=cs;ch.push('顏色／尺寸');}
-    if(full.meas.length){q.meas=full.meas;q.suit=full.suit;ch.push('尺寸數字');}
+    if(full.meas.length){q.meas=full.meas;q.suit=full.suit||q.suit;ch.push('尺寸數字');}else if(full.suit&&full.suit!==q.suit){q.suit=full.suit;ch.push('套裝');}
     const nf=full.feats.filter(f=>!q.feats.includes(f));if(nf.length){q.feats=q.feats.concat(nf);ch.push('特色');}
     recalc(q);return ch;}
   /* 記事本匯入、或舊的一標 → 轉成同樣的格式，才能用同一套方式改 */
