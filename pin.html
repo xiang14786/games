@@ -120,7 +120,7 @@ body.ov #wrap{display:none}
         <label style="flex:0 0 96px">標號<input type="text" id="eCode"></label>
         <label style="flex:0 0 120px">店家<input type="text" id="eStore"></label>
         <label style="flex:0 0 170px">品名<input type="text" id="eName"></label>
-        <label style="flex:0 0 150px">價錢<input type="text" id="ePrice" placeholder="1699 或 1599/1620" title="兩個價錢打 1599/1620"></label>
+        <label style="flex:0 0 176px"><span id="ePriceLab">價錢</span><input type="text" id="ePrice" placeholder="1699 或 1599/1620"></label>
         <label style="flex:1 1 150px;max-width:300px">顏色／尺寸<input type="text" id="eCs" placeholder="黑 白 S M L"></label>
         <label class="inl" style="flex:0 0 auto;align-self:flex-end;padding-bottom:8px"><input type="checkbox" id="eSale"> [特價]</label>
       </div>
@@ -197,7 +197,7 @@ const QP=(()=>{
   function parse(raw){
     let s=String(raw||'').replace(/＄/g,'$').replace(/／/g,'/').replace(/[，,]/g,' ').replace(/　/g,' ').trim();
     const o={raw:String(raw||''),krw:0,name:'',p1:'',p2:'',cs:[],feats:[],suit:'',meas:[],missing:[]};
-    let pm=s.match(/發瘋\s*\$?\s*(\d[\d,]*)\s*\/?\s*直播\s*\$?\s*(\d[\d,]*)/);
+    let pm=s.match(/(?:發瘋|原價)\s*\$?\s*(\d[\d,]*)\s*\/?\s*(?:直播|特價)\s*\$?\s*(\d[\d,]*)/);
     if(pm){o.p1=pm[1].replace(/,/g,'');o.p2=pm[2].replace(/,/g,'');s=s.replace(pm[0],' ');}
     else{pm=s.match(/\$\s*(\d[\d,]*)(?:\s*\/\s*\$?\s*(\d[\d,]*))?/);if(pm){o.p1=pm[1].replace(/,/g,'');o.p2=(pm[2]||'').replace(/,/g,'');s=s.replace(pm[0],' ');}}
     let toks=s.split(/\s+/).filter(Boolean);
@@ -253,9 +253,9 @@ const QP=(()=>{
       else if(/\d/.test(l)&&MEAS_ONLY.test(l.replace(/\s/g,'')))q.meas.push(l.trim());
       else q.feats.push(l.trim());});
     return recalc(q);}
-  const priceStr=(p1,p2)=>p1?(p2?`發瘋$${p1}/直播$${p2}`:`$${p1}`):'';
+  const priceStr=(p1,p2,sale)=>p1?(p2?(sale?`原價$${p1}/特價$${p2}`:`發瘋$${p1}/直播$${p2}`):`$${p1}`):'';
   function block(it,withKrw){const q=it.q;let L=[];
-    if(q){L.push(`${it.code}標[${q.store}]${q.sale?'[特價]':''}${q.name}`);const p=priceStr(q.p1,q.p2);if(p)L.push(p);if(q.cs.length)L.push(q.cs.join(' '));if(q.suit)L.push(q.suit);L=L.concat(q.meas,q.feats);if(withKrw)L.push('','/'+(q.krw||0));}
+    if(q){L.push(`${it.code}標[${q.store}]${q.sale?'[特價]':''}${q.name}`);const p=priceStr(q.p1,q.p2,q.sale);if(p)L.push(p);if(q.cs.length)L.push(q.cs.join(' '));if(q.suit)L.push(q.suit);L=L.concat(q.meas,q.feats);if(withKrw)L.push('','/'+(q.krw||0));}
     else{L.push(`${it.code}標${it.name||''}`);if(it.price)L.push(it.price);L=L.concat(it.lines||[]);if(withKrw&&it.krw)L.push('','/'+it.krw);}
     return L.join('\n');}
   return {parse,block,priceStr,SIZE_RE,recalc,merge,fromItem};
@@ -375,6 +375,7 @@ if(OV){
     const qs2=$('qSel');if(qs2)qs2.innerHTML=x?`✏️ 現在選的是 <b>${esc(x.code)}標</b>：上面直接打「$1699」「補 口袋」「腰35 臀50 長106」就會改這一標；要改別標，前面加標號（例：3006 $990）。`:'';
     if(!x){EID.forEach(id=>{if($(id).type==='checkbox')$(id).checked=false;else $(id).value='';});preview();return;}
     const q=x.q||QP.fromItem(x);
+    $('ePriceLab').textContent=q.sale?'價錢（原價/特價）':'價錢（發瘋/直播）';
     $('eCode').value=x.code;$('eStore').value=q.store||'';$('eName').value=q.name||'';$('eSale').checked=!!q.sale;
     $('ePrice').value=q.p1?(q.p2?q.p1+'/'+q.p2:q.p1):'';$('eKrw').value=q.krw?String(q.krw/1000):'';$('eCs').value=q.cs.join(' ');
     $('eMeas').value=(q.suit?[q.suit]:[]).concat(q.meas).join('\n');$('eFeats').value=q.feats.join('\n');preview();}
@@ -386,6 +387,7 @@ if(OV){
     q.cs=$('eCs').value.trim().split(/\s+/).filter(Boolean);
     const ml=$('eMeas').value.split('\n').map(v=>v.trim()).filter(Boolean);q.suit='';q.meas=[];ml.forEach(l=>{if(!q.suit&&!q.meas.length&&!/\d/.test(l))q.suit=l;else q.meas.push(l);});
     q.feats=$('eFeats').value.split('\n').map(v=>v.trim()).filter(Boolean);
+    $('ePriceLab').textContent=q.sale?'價錢（原價/特價）':'價錢（發瘋/直播）';
     QP.recalc(q);applyQ(x);save();preview();
     $('eSaved').textContent='✅ 已存';clearTimeout(svT);svT=setTimeout(()=>$('eSaved').textContent='',1500);
     clearTimeout(edT);edT=setTimeout(()=>{paintStrip();paintExp();$('eHead').textContent=`✏️ 改 ${x.code}標（直接改字，馬上就存）`;if(liveCode===x.code)send({pinShow:{pin:pinOf(x),cfg}});},400);}));
@@ -416,7 +418,7 @@ if(OV){
   function paintQs(){$('qStore').value=qs.store;$('qSale').checked=qs.sale;$('qAuto').checked=qs.auto;$('qNext').value=qs.next||(maxCode()?String(maxCode()+1):'');}
   ['qStore','qSale','qNext','qAuto'].forEach(id=>$(id).addEventListener('input',()=>{qs={store:$('qStore').value.trim(),sale:$('qSale').checked,next:$('qNext').value.trim(),auto:$('qAuto').checked};SV('qs',qs);}));
   const sesOf=()=>`${today()} ${qs.store||'（沒填店家）'}${qs.sale?' [特價]':''}`;
-  function applyQ(it){const q=it.q;it.name=`[${q.store}]${q.sale?'[特價]':''}${q.name}`;it.price=q.p2?`發瘋$${q.p1}／直播$${q.p2}`:(q.p1?'$'+q.p1:'');
+  function applyQ(it){const q=it.q;it.name=`[${q.store}]${q.sale?'[特價]':''}${q.name}`;it.price=QP.priceStr(q.p1,q.p2,q.sale).replace('/','／');
     it.lines=[q.cs.join(' '),q.suit].concat(q.meas,q.feats).filter(Boolean);it.krw=q.krw;}
   const missOf=it=>{const m=(it.q?it.q.missing:(it.miss||[])).filter(x=>!(x==='顏色／尺寸'&&it.noColor));if(!it.nImg&&!it.img)m.push('圖');return m;};
   const sim=(a,b)=>{const A=new Set(a.split(/\s+/)),B=new Set(b.split(/\s+/));let n=0;A.forEach(x=>B.has(x)&&n++);return n/Math.max(1,new Set([...A,...B]).size);};
@@ -475,7 +477,7 @@ if(OV){
   function paintExp(){const sel=$('xSes');if(!sel)return;const cur0=sel.value,L=sesList();
     sel.innerHTML=L.map(k=>`<option>${esc(k)}</option>`).join('');sel.value=L.includes(cur0)?cur0:(L.includes(sesOf())?sesOf():L[L.length-1]||'');
     const arr=bySes(sel.value);
-    $('expTbl').innerHTML=arr.length?'<tr><th>標號</th><th>商品</th><th>價格</th><th>/數字</th><th>缺</th></tr>'+arr.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.q?QP.priceStr(x.q.p1,x.q.p2):x.price)}</td><td>/${x.krw||''}</td><td style="color:#ffb070">${missOf(x).join('、')}</td></tr>`).join(''):'';
+    $('expTbl').innerHTML=arr.length?'<tr><th>標號</th><th>商品</th><th>價格</th><th>/數字</th><th>缺</th></tr>'+arr.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.q?QP.priceStr(x.q.p1,x.q.p2,x.q.sale):x.price)}</td><td>/${x.krw||''}</td><td style="color:#ffb070">${missOf(x).join('、')}</td></tr>`).join(''):'';
     const miss=arr.filter(x=>missOf(x).length);
     $('xMiss').innerHTML=arr.length?(miss.length?`<b class="miss">還缺：</b>`+miss.map(x=>`${esc(x.code)}標 缺${missOf(x).join('、')}`).join('　'):'<b style="color:#8fe39a">這場沒有缺資料 ✅</b>'):'';}
   $('xSes').onchange=paintExp;
@@ -483,7 +485,7 @@ if(OV){
   const txtOf=arr=>arr.map(x=>QP.block(x,true)).join('\n\n')+'\n';
   $('xTxt').onclick=()=>{const k=$('xSes').value;const arr=bySes(k);if(!arr.length)return;dl(k.replace(/[\\/:*?"<>|\[\]]/g,'').replace(/\s+/g,'_')+'.txt',txtOf(arr));};
   $('xWeek').onclick=()=>{if(!items.length)return;dl('新週標號.txt',txtOf(items.slice().sort((a,b)=>codeN(a)-codeN(b))));};
-  $('xCopy').onclick=async()=>{const arr=bySes($('xSes').value);const t='標號\t商品\t價格\t/數字\n'+arr.map(x=>`${x.code}\t${x.name}\t${x.q?QP.priceStr(x.q.p1,x.q.p2):x.price}\t/${x.krw||''}`).join('\n');if(await copy(t))$('xCopy').textContent='📋 已複製';setTimeout(()=>$('xCopy').textContent='📋 複製表格',1500);};
+  $('xCopy').onclick=async()=>{const arr=bySes($('xSes').value);const t='標號\t商品\t價格\t/數字\n'+arr.map(x=>`${x.code}\t${x.name}\t${x.q?QP.priceStr(x.q.p1,x.q.p2,x.q.sale):x.price}\t/${x.krw||''}`).join('\n');if(await copy(t))$('xCopy').textContent='📋 已複製';setTimeout(()=>$('xCopy').textContent='📋 複製表格',1500);};
   async function toJpg(blob){if(/jpe?g/i.test(blob.type))return blob;const u=URL.createObjectURL(blob);const im=new Image();await new Promise(r=>{im.onload=r;im.onerror=r;im.src=u;});
     const cv=document.createElement('canvas');cv.width=im.naturalWidth||1;cv.height=im.naturalHeight||1;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0);URL.revokeObjectURL(u);
     return await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));}
