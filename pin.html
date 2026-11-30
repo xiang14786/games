@@ -38,6 +38,13 @@ input[type=range]{width:100%}
 .miss{color:#ffb070;font-weight:700}
 .nx{color:var(--gold);font-weight:800;font-size:18px}
 .sbtn{border:none;border-radius:8px;padding:5px 10px;background:#2c313b;color:#eee;cursor:pointer;font-size:15px}
+#eBox{background:#20242c;border:1px solid #3a404c;border-radius:14px;padding:8px 12px 10px}
+.erow{display:flex;gap:10px;flex-wrap:wrap}
+.erow label{flex:1 1 110px;margin-top:4px;font-size:15px;color:var(--sub)}
+.erow input[type=text]{font-size:18px;font-weight:700}
+.erow textarea{min-height:104px;font-size:17px;font-weight:600}
+#qSel{margin-top:6px;font-size:16px;color:#cfe0ff}
+#qSel b{color:var(--gold)}
 #expTbl{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}
 #expTbl td,#expTbl th{border:1px solid #3a404c;padding:4px 8px;text-align:left}
 #expTbl th{background:#262b34;color:var(--gold)}
@@ -97,7 +104,8 @@ body.ov #wrap{display:none}
         <label class="inl"><input type="checkbox" id="qSale"> [特價]</label>
         <span class="tip">下一標</span><input type="text" id="qNext" style="flex:0 0 100px">
       </div>
-      <textarea id="qIn" placeholder="打一行按 Enter，例：45 長褲 S M L 牛仔 S腰圍34 臀60 長106褲襠34 $1530&#10;改：2993杏改綠／改價格 $875/899／3055 補 灰 白 胸50 長60／3055 改 整行重打（Shift+Enter 換行，可以貼整段改好的）" style="margin-top:6px"></textarea>
+      <textarea id="qIn" placeholder="打一行按 Enter，例：45 長褲 S M L 牛仔 S腰圍34 臀60 長106褲襠34 $1530&#10;改已經有的標：3005 $1699／3005 口袋 顯瘦／3005 腰35 臀50 長106／3005 杏改綠" style="margin-top:6px"></textarea>
+      <div id="qSel"></div>
       <div id="qOut"></div>
     </div>
 
@@ -105,10 +113,13 @@ body.ov #wrap{display:none}
     <div id="strip"></div>
     <div class="tip" id="imgMsg">金框＝直播上正在置頂的。選好一標後按 Ctrl+V 可以貼圖，也可以把照片拖到那一標上。快捷鍵：← → 換標、Enter 置頂、Esc 收起來。</div>
 
-    <h3>改這一標</h3>
-    <div class="row"><input type="text" id="eCode" placeholder="標號" style="flex:0 0 130px"><input type="text" id="eName" placeholder="[店家]品名" style="flex:1 1 200px"><input type="text" id="ePrice" placeholder="$價錢" style="flex:0 0 220px"></div>
-    <label>規格（一行一行，會照這樣顯示）<textarea id="eLines" style="min-height:90px"></textarea></label>
-    <div class="row" style="margin-top:6px"><button class="btn ghost" id="eImg">換照片</button><button class="btn ghost" id="eNoImg">拿掉照片</button><button class="btn ghost" id="eDel">刪掉這一標</button><input type="file" id="fOne" accept="image/*" hidden></div>
+    <h3 id="eHead">✏️ 改這一標</h3>
+    <div id="eBox">
+      <div class="erow"><label>標號<input type="text" id="eCode"></label><label>店家<input type="text" id="eStore"></label><label style="flex:2 1 180px">品名<input type="text" id="eName"></label><label class="inl" style="align-self:flex-end;padding-bottom:10px"><input type="checkbox" id="eSale"> [特價]</label></div>
+      <div class="erow"><label style="flex:2 1 220px">價錢（兩個價錢打 1599/1620）<input type="text" id="ePrice" placeholder="1699"></label><label>韓幣（千）<input type="text" id="eKrw" placeholder="69"></label><label style="flex:2 1 220px">顏色／尺寸（空白分開）<input type="text" id="eCs" placeholder="黑 白 S M L"></label></div>
+      <div class="erow"><label style="flex:1 1 300px">尺寸數字（一行一個）<textarea id="eMeas" placeholder="S腰34臀60長106檔34"></textarea></label><label style="flex:1 1 300px">特色（一行一個）<textarea id="eFeats" placeholder="牛仔&#10;口袋"></textarea></label></div>
+      <div class="row" style="margin-top:6px"><button class="btn ghost" id="eImg">換照片</button><button class="btn ghost" id="eNoImg">拿掉照片</button><button class="btn ghost" id="eDel">刪掉這一標</button><span id="eSaved" style="color:#8fe39a;font-weight:700"></span><input type="file" id="fOne" accept="image/*" hidden></div>
+    </div>
 
     <h3>播完了</h3>
     <div class="row"><span>哪一場</span><select id="xSes" style="flex:0 0 260px"></select>
@@ -203,18 +214,38 @@ const QP=(()=>{
         const inc={'腰':2,'臀':2,'長':type==='short'?1:2,'檔':type==='pants'?1:0};
         o.meas=sizes.map((sz,i)=>sz+g.vals.map(x=>x.l+add(x.v,(inc[x.l]||0)*(i-base))).join(''));}
       else o.meas=groups.map(g=>(g.size&&sizes.length>=1?g.size:'')+gStr(g));}
+    return recalc(o);}
+  function recalc(o){o.missing=[];
     if(!o.name)o.missing.push('品名');
     if(!o.p1)o.missing.push('價格');
     if(!o.cs.length)o.missing.push('顏色／尺寸');
     if(!o.meas.length)o.missing.push('尺寸數字');
     if(!o.krw)o.missing.push('韓幣');
     return o;}
+  /* 在已經有的一標上補／改：有給價錢就換價錢、有給尺寸數字就換尺寸數字、顏色和特色用加的 */
+  function merge(q,rest,priceHint){rest=String(rest||'').replace(/＄/g,'$').trim();const ch=[];
+    if(priceHint){const pm=rest.match(/^\$?\s*(\d[\d,]*)(?:\s*[\/／]\s*\$?\s*(\d[\d,]*))?$/);if(pm){q.p1=pm[1].replace(/,/g,'');q.p2=(pm[2]||'').replace(/,/g,'');recalc(q);return ['價錢'];}}
+    const full=parse(`0 ${q.name||'品名'} ${q.cs.join(' ')} ${rest}`);
+    if(full.p1){q.p1=full.p1;q.p2=full.p2;ch.push('價錢');}
+    const cs=[...new Set(full.cs)];if(cs.length>q.cs.length){q.cs=cs;ch.push('顏色／尺寸');}
+    if(full.meas.length){q.meas=full.meas;q.suit=full.suit;ch.push('尺寸數字');}
+    const nf=full.feats.filter(f=>!q.feats.includes(f));if(nf.length){q.feats=q.feats.concat(nf);ch.push('特色');}
+    recalc(q);return ch;}
+  /* 記事本匯入、或舊的一標 → 轉成同樣的格式，才能用同一套方式改 */
+  function fromItem(it){const nm=String(it.name||'');const st=nm.match(/^\[([^\]]+)\]/);const pn=(String(it.price||'').match(/\d[\d,]*/g)||[]).map(x=>x.replace(/,/g,''));
+    const q={raw:'',krw:it.krw||0,name:nm.replace(/\[[^\]]*\]/g,'').trim(),store:st&&st[1]!=='特價'?st[1]:'',sale:/\[特價\]/.test(nm),p1:pn[0]||'',p2:pn[1]||'',cs:[],suit:'',meas:[],feats:[],missing:[]};
+    (it.lines||[]).forEach(l=>{const t=l.trim().split(/\s+/);
+      if(!q.cs.length&&t.every(x=>COLOR_RE.test(x)||SIZE_RE.test(x)))q.cs=t;
+      else if(!/\d/.test(l)&&/^[^+＋\s]+[+＋][^+＋\s]+$/.test(l.trim()))q.suit=l.trim();
+      else if(/\d/.test(l)&&MEAS_ONLY.test(l.replace(/\s/g,'')))q.meas.push(l.trim());
+      else q.feats.push(l.trim());});
+    return recalc(q);}
   const priceStr=(p1,p2)=>p1?(p2?`發瘋$${p1}/直播$${p2}`:`$${p1}`):'';
   function block(it,withKrw){const q=it.q;let L=[];
     if(q){L.push(`${it.code}標[${q.store}]${q.sale?'[特價]':''}${q.name}`);const p=priceStr(q.p1,q.p2);if(p)L.push(p);if(q.cs.length)L.push(q.cs.join(' '));if(q.suit)L.push(q.suit);L=L.concat(q.meas,q.feats);if(withKrw)L.push('/'+(q.krw||0));}
     else{L.push(`${it.code}標${it.name||''}`);if(it.price)L.push(it.price);L=L.concat(it.lines||[]);if(withKrw&&it.krw)L.push('/'+it.krw);}
     return L.join('\n');}
-  return {parse,block,priceStr,SIZE_RE};
+  return {parse,block,priceStr,SIZE_RE,recalc,merge,fromItem};
 })();
 </script>
 <script>
@@ -324,16 +355,32 @@ if(OV){
       el.onclick=()=>{selI=i;SV('sel',selI);if($('qAuto').checked)showCur();else paintList();paintEdit();};
       el.ondragover=ev=>ev.preventDefault();
       el.ondrop=async ev=>{ev.preventDefault();const fs=[...ev.dataTransfer.files];if(fs.length){for(const f of fs)await addImage(items[i],f);save();paintList();paintEdit();if(i===selI)resendIfLive();}};});}
-  function paintEdit(){const x=cur();['eCode','eName','ePrice','eLines'].forEach(id=>$(id).disabled=!x);
-    $('eCode').value=x?x.code:'';$('eName').value=x?x.name||'':'';$('ePrice').value=x?x.price||'':'';$('eLines').value=x?(x.lines||[]).join('\n'):'';preview();}
-  let edT=0;['eCode','eName','ePrice','eLines'].forEach(id=>$(id).addEventListener('input',()=>{const x=cur();if(!x)return;
-    if(x.q){x.krw=x.q.krw;x.miss=x.q.missing;x.q=null;}x.code=$('eCode').value.trim();x.name=$('eName').value.trim();x.price=$('ePrice').value.trim();x.lines=$('eLines').value.split('\n').map(s=>s.trim()).filter(Boolean);
-    save();clearTimeout(edT);edT=setTimeout(()=>{paintList();resendIfLive();},400);preview();}));
+  const EID=['eCode','eStore','eName','eSale','ePrice','eKrw','eCs','eMeas','eFeats'];
+  const ensureQ=it=>{if(!it.q){it.q=QP.fromItem(it);it.miss=[];}return it.q;};
+  function paintEdit(){const x=cur();EID.forEach(id=>$(id).disabled=!x);
+    $('eHead').textContent=x?`✏️ 改 ${x.code}標（直接改字，馬上就存）`:'✏️ 改這一標';
+    const qs2=$('qSel');if(qs2)qs2.innerHTML=x?`✏️ 現在選的是 <b>${esc(x.code)}標</b>：上面直接打「$1699」「補 口袋」「腰35 臀50 長106」就會改這一標；要改別標，前面加標號（例：3006 $990）。`:'';
+    if(!x){EID.forEach(id=>{if($(id).type==='checkbox')$(id).checked=false;else $(id).value='';});preview();return;}
+    const q=x.q||QP.fromItem(x);
+    $('eCode').value=x.code;$('eStore').value=q.store||'';$('eName').value=q.name||'';$('eSale').checked=!!q.sale;
+    $('ePrice').value=q.p1?(q.p2?q.p1+'/'+q.p2:q.p1):'';$('eKrw').value=q.krw?String(q.krw/1000):'';$('eCs').value=q.cs.join(' ');
+    $('eMeas').value=(q.suit?[q.suit]:[]).concat(q.meas).join('\n');$('eFeats').value=q.feats.join('\n');preview();}
+  let edT=0,svT=0;EID.forEach(id=>$(id).addEventListener('input',()=>{const x=cur();if(!x)return;const q=ensureQ(x);
+    const wasLive=liveCode===x.code;x.code=$('eCode').value.trim();if(wasLive)liveCode=x.code;
+    q.store=$('eStore').value.trim();q.name=$('eName').value.trim();q.sale=$('eSale').checked;
+    const pn=($('ePrice').value.match(/\d[\d,]*/g)||[]).map(v=>v.replace(/,/g,''));q.p1=pn[0]||'';q.p2=pn[1]||'';
+    const kv=parseFloat($('eKrw').value)||0;q.krw=kv>=1000?Math.round(kv):Math.round(kv*1000);
+    q.cs=$('eCs').value.trim().split(/\s+/).filter(Boolean);
+    const ml=$('eMeas').value.split('\n').map(v=>v.trim()).filter(Boolean);q.suit='';q.meas=[];ml.forEach(l=>{if(!q.suit&&!q.meas.length&&!/\d/.test(l))q.suit=l;else q.meas.push(l);});
+    q.feats=$('eFeats').value.split('\n').map(v=>v.trim()).filter(Boolean);
+    QP.recalc(q);applyQ(x);save();preview();
+    $('eSaved').textContent='✅ 已存';clearTimeout(svT);svT=setTimeout(()=>$('eSaved').textContent='',1500);
+    clearTimeout(edT);edT=setTimeout(()=>{paintStrip();paintExp();$('eHead').textContent=`✏️ 改 ${x.code}標（直接改字，馬上就存）`;if(liveCode===x.code)send({pinShow:{pin:pinOf(x),cfg}});},400);}));
   $('eDel').onclick=()=>{if(!cur())return;if(!confirm(`刪掉 ${cur().code}標？`))return;items.splice(selI,1);selI=Math.max(0,Math.min(selI,items.length-1));save();paintList();paintEdit();};
   /* 置頂 */
   const pinOf=x=>({code:x.code,name:x.name,price:x.price,lines:x.lines,img:x.img});
   function showCur(){const x=cur();if(!x)return;if(!send({pinShow:{pin:pinOf(x),cfg}})){alert('還沒連上，等幾秒再按一次。');return;}liveCode=x.code;phoneCode=x.code;SV('sel',selI);SV('live',{code:x.code,name:x.name||'',img:x.img||'',t:Date.now()});paintList();paintSt();}
-  function resendIfLive(){const x=cur();if(x&&liveCode&&(liveCode===x.code||liveCode===$('eCode').value.trim()))send({pinShow:{pin:pinOf(x),cfg}});}
+  function resendIfLive(){const x=cur();if(x&&liveCode&&liveCode===x.code)send({pinShow:{pin:pinOf(x),cfg}});}
   $('show').onclick=showCur;
   $('hide').onclick=()=>{send({pinHide:1});liveCode=null;phoneCode='';SV('live',null);paintList();paintSt();};
   $('prev').onclick=()=>{if(selI>0){selI--;showCur();paintEdit();}};
@@ -374,26 +421,26 @@ if(OV){
     if(/^\s*[A-Za-z]*\d+\s*標/.test(raw)&&raw.includes('\n')){const got=parseNote(raw);if(got.length){let last=-1;got.forEach(g=>{const i=findCode(g.code);if(i>=0){items[i]=Object.assign(items[i],{name:g.name,price:g.price,lines:g.lines,krw:g.krw||items[i].krw,q:null,miss:[]});last=i;}else{g.ses=sesOf();items.push(g);last=items.length-1;}});
       $('qIn').value='';afterChange(last,'已更新');return;}}
     raw=raw.replace(/\n/g,' ');
-    const PRICE_RE=/發瘋\s*\$?\s*\d[\d,]*\s*\/?\s*直播\s*\$?\s*\d[\d,]*|[$＄]\s*\d[\d,]*(?:\s*[\/／]\s*[$＄]?\s*\d[\d,]*)?/;
-    // 改價格
-    let m=raw.match(/^([A-Za-z]*\d{3,6})?\s*改價格?\s*\$?\s*(\d[\d,]*)(?:\s*\/\s*\$?\s*(\d[\d,]*))?\s*$/);
-    if(m){const lc=findCode(LS('lastQ',''));const i=m[1]?findCode(m[1]):(lc>=0?lc:selI);if(i<0){alert('找不到這一標');return;}const it=items[i];
-      if(it.q){it.q.p1=m[2].replace(/,/g,'');it.q.p2=(m[3]||'').replace(/,/g,'');it.q.missing=it.q.missing.filter(x=>x!=='價格');it.q.raw=it.q.raw.replace(PRICE_RE,'').trim()+' $'+it.q.p1+(it.q.p2?'/$'+it.q.p2:'');applyQ(it);}else it.price=m[3]?`發瘋$${m[2]}／直播$${m[3]}`:'$'+m[2];
-      $('qIn').value='';afterChange(i,'已改價格');return;}
-    // 3055 補 ...
-    m=raw.match(/^([A-Za-z]*\d{3,6})\s*(?:補|加)\s*(.+)$/);
-    if(m&&findCode(m[1])>=0&&items[findCode(m[1])].q){const i=findCode(m[1]),it=items[i],o=it.q;const ex=QP.parse('0 '+m[2]);
-      let base=o.raw;if(ex.p1)base=base.replace(PRICE_RE,'');
-      const nq=QP.parse(base+' '+m[2]);Object.assign(nq,{store:o.store,sale:o.sale});if(!nq.name)nq.name=o.name;it.q=nq;applyQ(it);$('qIn').value='';afterChange(i,'已補上');return;}
-    // 3000 改 69 套裝 米 灰 黑 …（整行重打）＝整標重排，圖片保留
-    m=raw.match(/^([A-Za-z]*\d{3,6})\s*(?:改成?|重排|重打)\s*[:：]?\s*(\d.{7,})$/);
-    if(m&&findCode(m[1])>=0&&/\s/.test(m[2])){const i=findCode(m[1]),it=items[i];const nq=QP.parse(m[2]);
-      Object.assign(nq,{store:it.q?it.q.store:qs.store,sale:it.q?it.q.sale:qs.sale});it.q=nq;it.miss=[];applyQ(it);$('qIn').value='';afterChange(i,'已整標重排');return;}
-    // 2993杏改綠
-    m=raw.match(/^([A-Za-z]*\d{3,6})\s*(.+?)改(.+)$/);
-    if(m&&findCode(m[1])>=0&&m[2].trim()&&m[3].trim()){const i=findCode(m[1]),it=items[i],a=m[2].trim(),b=m[3].trim();let hit=false;const r=x=>{if(x.includes(a)){hit=true;return x.split(a).join(b);}return x;};
-      if(it.q){it.q.cs=it.q.cs.map(r);it.q.feats=it.q.feats.map(r);it.q.meas=it.q.meas.map(r);if(!hit)it.q.name=r(it.q.name);if(hit)it.q.raw=it.q.raw.split(a).join(b);applyQ(it);}else{it.lines=it.lines.map(r);if(!hit)it.name=r(it.name);}
-      if(!hit){alert(`${m[1]}標裡找不到「${a}」`);return;}$('qIn').value='';afterChange(i,'已修改');return;}
+    /* ---- 改已經有的標：「標號＋內容」，或沒打標號但只有價錢／規格（改現在選的那一標） ---- */
+    {let ti=-1,rest='';const cm=raw.match(/^([A-Za-z]*\d{3,6})\s*標?\s*(.*)$/);
+      if(cm&&findCode(cm[1])>=0){ti=findCode(cm[1]);rest=cm[2].trim();}
+      else if(/^(改價錢|改價格|改價|價錢|價格|補|加|新增)/.test(raw)){ti=selI;rest=raw;}
+      else{const pv=QP.parse(raw);if(!pv.krw&&!pv.name&&(pv.p1||pv.cs.length||pv.meas.length)){ti=selI;rest=raw;}}
+      if(rest&&ti>=0&&!items[ti]){alert('請先點一下要改的那一標的照片，或在前面打標號。');return;}
+      if(ti>=0&&items[ti]){const it=items[ti];
+        if(!rest){$('qIn').value='';afterChange(ti,`已選 ${it.code}標`);return;}
+        // 整行重打：3000 改 69 套裝 米 灰 黑 …
+        let m=rest.match(/^(?:改成?|重排|重打)\s*[:：]?\s*(\d.{7,})$/);
+        if(m&&/\s/.test(m[1])){const nq=QP.parse(m[1]);if(nq.krw&&nq.name){Object.assign(nq,{store:it.q?it.q.store:qs.store,sale:it.q?it.q.sale:qs.sale});it.q=nq;it.miss=[];applyQ(it);$('qIn').value='';afterChange(ti,`已整標重排 ${it.code}標`);return;}}
+        const q=ensureQ(it);let ch=[];
+        if((m=rest.match(/^(?:改價錢|改價格|改價|價錢|價格)\s*[:：]?\s*(.+)$/)))ch=QP.merge(q,m[1],true);
+        else if((m=rest.match(/^(?:補上?|加上?|新增)\s*[:：]?\s*(.+)$/)))ch=QP.merge(q,m[1]);
+        else if((m=rest.match(/^([^\s$]+?)\s*改成?\s*([^\s$]+)$/))){const a=m[1],b=m[2];let hit=false;const r=x=>{if(x.includes(a)){hit=true;return x.split(a).join(b);}return x;};
+          q.cs=q.cs.map(r);q.feats=q.feats.map(r);q.meas=q.meas.map(r);q.suit=r(q.suit);if(!hit)q.name=r(q.name);
+          if(!hit){alert(`${it.code}標裡找不到「${a}」`);return;}ch=[`${a}→${b}`];}
+        else ch=QP.merge(q,rest);
+        if(!ch.length){alert(`看不懂要改 ${it.code}標 的什麼。\n例：${it.code} $1699／${it.code} 口袋 顯瘦／${it.code} 腰35 臀50 長106`);return;}
+        applyQ(it);$('qIn').value='';afterChange(ti,`已更新 ${it.code}標：${ch.join('、')}`);return;}}
     // 新的一標
     const q=QP.parse(raw);Object.assign(q,{store:qs.store,sale:qs.sale});
     const li=findCode(LS('lastQ',''));
