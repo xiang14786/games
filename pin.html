@@ -52,7 +52,7 @@ input[type=range]{width:100%}
 #strip .sp{cursor:pointer;border-radius:10px;border:2px solid transparent;background:#232832;padding:4px;text-align:center}
 #strip .sp.live{border-color:var(--gold);background:#2e2a20}
 #strip .sp.sel{border-color:#8fb7ff}
-#strip .sp .th{aspect-ratio:3/4;height:auto;border-radius:7px;background:#151820 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#777;font-size:12px}
+#strip .sp .th{aspect-ratio:1/1;height:auto;border-radius:7px;background:#151820 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#777;font-size:12px}
 #strip .sp b{display:block;font-size:16px;color:var(--gold);line-height:1.3}
 #strip .sp small{display:block;font-size:12px;color:#aab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .it{display:flex;gap:10px;background:#232832;border:2px solid transparent;border-radius:14px;padding:8px;cursor:pointer;align-items:center}
@@ -68,7 +68,7 @@ input[type=range]{width:100%}
   background:rgba(20,17,14,var(--bgA,.78));border:.45cqw solid rgba(226,194,138,.95);box-shadow:0 1.4cqw 4cqw rgba(0,0,0,.45);
   transform-origin:left top;opacity:0;transition:opacity .45s, transform .45s;max-width:92cqw}
 .pc.on{opacity:1}
-.pc .im{flex:0 0 auto;width:calc(24cqw*var(--s,1));aspect-ratio:3/4;border-radius:2cqw;background:#0d0d0d center/contain no-repeat;border:.3cqw solid rgba(226,194,138,.5)}
+.pc .im{flex:0 0 auto;align-self:center;width:calc(27cqw*var(--s,1));aspect-ratio:1/1;border-radius:2cqw;background:#0d0d0d center/contain no-repeat;border:.3cqw solid rgba(226,194,138,.5)}
 .pc .tx{display:flex;flex-direction:column;justify-content:center;min-width:0;max-width:calc(52cqw*var(--s,1))}
 .pc .cd{font:700 calc(7.4cqw*var(--s,1))/1.05 "Noto Serif TC","Songti TC","PMingLiU",serif;color:#f0d49c;letter-spacing:.04em;text-shadow:0 .3cqw 1cqw rgba(0,0,0,.6)}
 .pc .cd small{font-size:.55em;margin-left:.1em}
@@ -211,7 +211,7 @@ const QP=(()=>{
     else{groups.forEach(g=>fill(g,type));
       const sizes=o.cs.filter(c=>SIZE_RE.test(c)&&!/^F(REE)?$/i.test(c));
       if(groups.length===1&&sizes.length>=2){const g=groups[0];let base=g.size?sizes.indexOf(g.size):0;if(base<0)base=0;
-        const inc={'腰':2,'臀':2,'長':type==='short'?1:2,'檔':type==='pants'?1:0};
+        const inc={'腰':2,'臀':2,'長':(type==='short'||type==='pants')?1:2,'檔':type==='pants'?1:0};
         o.meas=sizes.map((sz,i)=>sz+g.vals.map(x=>x.l+add(x.v,(inc[x.l]||0)*(i-base))).join(''));}
       else o.meas=groups.map(g=>(g.size&&sizes.length>=1?g.size:'')+gStr(g));}
     return recalc(o);}
@@ -242,8 +242,8 @@ const QP=(()=>{
     return recalc(q);}
   const priceStr=(p1,p2)=>p1?(p2?`發瘋$${p1}/直播$${p2}`:`$${p1}`):'';
   function block(it,withKrw){const q=it.q;let L=[];
-    if(q){L.push(`${it.code}標[${q.store}]${q.sale?'[特價]':''}${q.name}`);const p=priceStr(q.p1,q.p2);if(p)L.push(p);if(q.cs.length)L.push(q.cs.join(' '));if(q.suit)L.push(q.suit);L=L.concat(q.meas,q.feats);if(withKrw)L.push('/'+(q.krw||0));}
-    else{L.push(`${it.code}標${it.name||''}`);if(it.price)L.push(it.price);L=L.concat(it.lines||[]);if(withKrw&&it.krw)L.push('/'+it.krw);}
+    if(q){L.push(`${it.code}標[${q.store}]${q.sale?'[特價]':''}${q.name}`);const p=priceStr(q.p1,q.p2);if(p)L.push(p);if(q.cs.length)L.push(q.cs.join(' '));if(q.suit)L.push(q.suit);L=L.concat(q.meas,q.feats);if(withKrw)L.push('','/'+(q.krw||0));}
+    else{L.push(`${it.code}標${it.name||''}`);if(it.price)L.push(it.price);L=L.concat(it.lines||[]);if(withKrw&&it.krw)L.push('','/'+it.krw);}
     return L.join('\n');}
   return {parse,block,priceStr,SIZE_RE,recalc,merge,fromItem};
 })();
