@@ -184,7 +184,7 @@ if(OV){
       if(d.hubVop!==undefined){vop=+d.hubVop;SV('vop',vop);vf.style.opacity=vop/100;report();}
       if(d.hubVibe!==undefined){vibe=!!d.hubVibe;SV('vibe',vibe);applyVibe();report();}
       if(d.hubPause!==undefined){paused=!!d.hubPause;SV('paused',paused);applyPause();report();}
-      if(d.hubGame)show(d.hubGame);if(d.hubCmd==='sync')report();};
+      if(d.hubGame){if(d.hubGame!==cur)show(d.hubGame);else report();}if(d.hubCmd==='sync')report();};
     ws.onclose=()=>setTimeout(connect,3000);}
   const p0=LS('paused',true);show(QS.get('game')||LS('ovGame','none'));paused=p0;SV('paused',p0);applyPause();connect();
   setInterval(report,15000);
@@ -221,7 +221,8 @@ if(OV){
   $('liveSet').onclick=()=>window.open(gameUrl('live','record'),'liveCtl');
   function paintPause(){const b=$('pauseBtn');if(!curRec||curRec==='none'){b.style.display='none';return;}b.style.display='inline-block';
     b.className=pausedUI?'hid':'shown';b.textContent=pausedUI?'🙈 沒顯示｜▶ 按這裡顯示到直播':'👁 顯示中｜■ 按這裡隱藏';}
-  $('pauseBtn').onclick=()=>{pausedUI=!pausedUI;if(!pausedUI&&curRec&&phoneGame!==curRec){send({hubGame:curRec});setTimeout(()=>send({hubPause:false}),700);}else send({hubPause:pausedUI});paintPause();};
+  let pauseAt=0;
+  $('pauseBtn').onclick=()=>{pauseAt=Date.now();pausedUI=!pausedUI;if(!pausedUI&&curRec&&phoneGame!==curRec){send({hubGame:curRec});setTimeout(()=>send({hubPause:false}),700);}else send({hubPause:pausedUI});paintPause();};
   document.querySelectorAll('.g[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g;send({hubGame:g});openRec(g);pausedUI=true;paintPause();});
   /* ===== 中獎名單：整理所有遊戲的得獎紀錄 ===== */
   const WK={pb_hist:'🎯 彈珠台',pig_wins:'🔨 敲金豬',ar_wins:'⚔️ 大逃殺',fi_wins:'🐟 撈金魚',zh_wins:'👊 爆揍渣男',popo_wins:'👵 婆婆來了',rs_wins:'🐾 拯救浪浪',gd_wins:'👑 我的地盤',ch_wins:'⚡ 全場集氣',em_wins:'😆 Emoji挑戰'};
@@ -254,7 +255,7 @@ if(OV){
       if(d.hubState&&d.hubState.vibe!==undefined&&vibeUI!==!!d.hubState.vibe){vibeUI=!!d.hubState.vibe;paintVibe();}
       if(d.hubState&&d.hubState.vop!==undefined&&document.activeElement!==$('vop')){vopUI=+d.hubState.vop;SV('vop',vopUI);paintVop();}
       if(d.hubWins&&d.hubWins.key){const k=d.hubWins.key;if(!d.hubWins.part)phoneWins[k]=[];phoneWins[k]=(phoneWins[k]||[]).concat(d.hubWins.items||[]);if($('winBox').style.display==='flex')paintWins();}
-      if(d.hubState){lastSeen=Date.now();phoneGame=d.hubState.game;if(d.hubState.paused!==undefined&&d.hubState.game===curRec){pausedUI=!!d.hubState.paused;paintPause();}if(d.hubState.ops){ops=d.hubState.ops;fills=d.hubState.fills||{};sizes=d.hubState.sizes||{};SV('ops',ops);SV('fills',fills);SV('sizes',sizes);if(document.activeElement!==$('op')&&document.activeElement!==$('sw')&&document.activeElement!==$('sh'))paintOp();}if(!curRec&&phoneGame&&phoneGame!=='none')openRec(phoneGame);else if(curRec&&curRec!=='none'&&phoneGame!==curRec&&Date.now()-fixAt>8000){fixAt=Date.now();send({hubGame:curRec});pausedUI=true;paintPause();}paint();}};
+      if(d.hubState){lastSeen=Date.now();phoneGame=d.hubState.game;if(d.hubState.paused!==undefined&&d.hubState.game===curRec&&Date.now()-pauseAt>2500){pausedUI=!!d.hubState.paused;paintPause();}if(d.hubState.ops){ops=d.hubState.ops;fills=d.hubState.fills||{};sizes=d.hubState.sizes||{};SV('ops',ops);SV('fills',fills);SV('sizes',sizes);if(document.activeElement!==$('op')&&document.activeElement!==$('sw')&&document.activeElement!==$('sh'))paintOp();}if(!curRec&&phoneGame&&phoneGame!=='none')openRec(phoneGame);paint();}};
     ws.onclose=()=>setTimeout(connect,3000);}
   // 直接偵測外掛有沒有把 FB 留言送出來
   let lastCmt=0,lastTxt='';function listenCmt(){const c=new WebSocket(SERVER);c.onopen=()=>c.send(JSON.stringify({join:sid,in:4,out:99}));
