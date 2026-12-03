@@ -296,7 +296,8 @@ function doReveal(on){if(on){const list=round.slice().sort((x,y)=>y.a-x.a);revea
 function doNewRound(){if(typeof clearFeed==='function')clearFeed();stopped=false;timeUp=false;tEndP=0;round=[];SV('round',round);reveal=null;document.getElementById('revealBtn').textContent='📣 公布中獎名單';renderQueue();}
 let sendCmd=null;
 document.getElementById('revealBtn').onclick=()=>{const on=!reveal;doReveal(on);if(sendCmd)sendCmd(on?'reveal':'hide');};
-document.getElementById('newRound').onclick=()=>{if(!confirm('開始新的一輪？本輪中獎名單會清空（中獎紀錄還會保留）。'))return;doNewRound();if(sendCmd)sendCmd('reset');};
+let roundId=+LS('rid',0),ridR=+LS('ridR',0),phoneAt=0,cfgAt=+LS('cfgAt',0),cfgAtR=+LS('cfgAtR',0);
+document.getElementById('newRound').onclick=()=>{if(!confirm('開始新的一輪？本輪中獎名單會清空（中獎紀錄還會保留）。'))return;roundId=Date.now();SV('rid',roundId);doNewRound();if(sendCmd){sendCmd('reset');setTimeout(()=>sendCmd('reset'),1500);}};
 /* --- 紀錄 --- */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function renderHist(){
@@ -497,8 +498,8 @@ $('conn').onclick=()=>{if(ws&&ws.readyState===1&&wsWant){wsWant=false;ws.close()
 onResult=(b,amt)=>{if(OV&&ws&&ws.readyState===1){try{ws.send(JSON.stringify({plinko:{n:b.name,a:amt,s:b.src||'',t:Date.now(),l:amt?labelOf(amt):''}}));}catch(e){}}};
 function listenResults(){if(OV)return;try{resWs&&resWs.close();}catch(e){}resWs=new WebSocket(QS.get('server')||'wss://io.socialstream.ninja');
   resWs.onopen=()=>{resWs.send(JSON.stringify({join:net.sid,in:5,out:6}));setTimeout(()=>{if(sendCmd)sendCmd('sync');},300);};
-  resWs.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}const mm2=(m.overlayNinja||m);if(mm2.plinkoCfgNow){adoptCfgP(mm2.plinkoCfgNow);return;}if(Array.isArray(mm2.plinkoRound)){round=mm2.plinkoRound;SV('round',round);renderQueue();return;}const p=mm2.plinko;if(!p)return;if(hist.some(h=>h.t===p.t&&h.n===p.n))return;hist.unshift(Object.assign(p,{remote:1}));SV('hist',hist);renderHist();if(p.a>0){round.push({n:p.n,a:p.a,s:p.s,l:p.l});SV('round',round);renderQueue();}};
-  sendCmd=c=>{try{resWs.readyState===1&&resWs.send(JSON.stringify({plinkoCmd:c}));}catch(e){}};
+  resWs.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}const mm2=(m.overlayNinja||m);if(mm2.plinkoCfgNow){phoneAt=Date.now();if(+mm2.rid>roundId){roundId=+mm2.rid;SV('rid',roundId);}if((+mm2.cfgAt||0)<cfgAt){if(JSON.stringify(mm2.plinkoCfgNow)!==JSON.stringify(curCfg()))pushCfg(false);return;}if(+mm2.cfgAt>cfgAt){cfgAt=+mm2.cfgAt;SV('cfgAt',cfgAt);}adoptCfgP(mm2.plinkoCfgNow);return;}if(Array.isArray(mm2.plinkoRound)){round=mm2.plinkoRound;SV('round',round);renderQueue();return;}const p=mm2.plinko;if(!p)return;if(hist.some(h=>h.t===p.t&&h.n===p.n))return;hist.unshift(Object.assign(p,{remote:1}));SV('hist',hist);renderHist();if(p.a>0){round.push({n:p.n,a:p.a,s:p.s,l:p.l});SV('round',round);renderQueue();}};
+  sendCmd=c=>{try{resWs.readyState===1&&resWs.send(JSON.stringify({plinkoCmd:c,rid:roundId}));}catch(e){}};
   resWs.onclose=()=>setTimeout(listenResults,5000);}
 $('copyOv').onclick=()=>{
   const base=location.href.split('?')[0];const t=encodeURIComponent(tiers.map(x=>x[0]+'x'+x[1]+(x[2]?'x'+x[2]:'')).join('_'));
@@ -510,7 +511,8 @@ $('fakeGo').onclick=()=>{onComment($('fakeN').value||'測試觀眾',$('fakeM').v
 const REC=QS.get('mode')==='record';
 if(REC){listenResults();setState('📋 紀錄模式：接收手機彈珠台的中獎結果（代碼 '+net.sid+'）');$('conn').style.display='none';}
 else if(OV){document.body.classList.add('ov');document.documentElement.style.background='transparent';document.body.style.background='transparent';connect();
-  const cmdListen=()=>{const c=new WebSocket(QS.get('server')||'wss://io.socialstream.ninja');c.onopen=()=>c.send(JSON.stringify({join:net.sid,in:6,out:7}));c.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}const mm=(m.overlayNinja||m);if(mm.plinkoTilt){tilt=Object.assign({},TDEF,mm.plinkoTilt);SV('tiltR',tilt);applyTilt();return;}if(mm.plinkoCfg){applyCfg(mm.plinkoCfg);SV('cfgR',mm.plinkoCfg);try{ws.send(JSON.stringify({plinkoCfgNow:curCfg()}));}catch(x){}return;}const k=mm.plinkoCmd;if(k==='flush'&&pending.length){volley=pending.length;}if(k==='sync'||k==='reveal'){try{ws.send(JSON.stringify({plinkoRound:round}));}catch(x){}}if(k==='sync'){try{ws.send(JSON.stringify({plinkoCfgNow:curCfg()}));}catch(x){}}if(k==='ping'){try{ws.send(JSON.stringify({plinkoStatus:{v:15,ws:ws&&ws.readyState,kw:net.kw,cd:net.cd,bg:budget,stopped,pending:pending.length,balls:balls.length,fly:balls.filter(b=>b.state==='fly').length,round:roundTotal(),rx:DBG.rx,bad:DBG.bad,hit:DBG.hit,last:DBG.last,frames:DBG.frames,err:DBG.err,ua:navigator.userAgent.slice(-60)}}));}catch(x){}return;}if(k==='reveal')doReveal(true);else if(k==='hide')doReveal(false);else if(k==='reset')doNewRound();};c.onclose=()=>setTimeout(cmdListen,4000);};cmdListen();}
+  let cmdWs=null,cmdAt=Date.now();window.__plk={ws:()=>cmdWs,stale:()=>{cmdAt=0;}};setInterval(()=>{if(Date.now()-cmdAt>20000){cmdAt=Date.now();try{cmdWs&&cmdWs.close();}catch(x){}}},5000);
+  const cmdListen=()=>{const c=new WebSocket(QS.get('server')||'wss://io.socialstream.ninja');cmdWs=c;c.onopen=()=>{cmdAt=Date.now();c.send(JSON.stringify({join:net.sid,in:6,out:7}));};c.onmessage=e=>{cmdAt=Date.now();let m;try{m=JSON.parse(e.data);}catch(x){return;}const mm=(m.overlayNinja||m);if(+mm.rid>ridR){const first=!ridR;ridR=+mm.rid;SV('ridR',ridR);if(!first&&mm.plinkoCmd!=='reset')doNewRound();}if(mm.plinkoTilt){tilt=Object.assign({},TDEF,mm.plinkoTilt);SV('tiltR',tilt);applyTilt();return;}if(mm.plinkoCfg){applyCfg(mm.plinkoCfg);SV('cfgR',mm.plinkoCfg);if(+mm.cfgAt>cfgAtR){cfgAtR=+mm.cfgAt;SV('cfgAtR',cfgAtR);}try{ws.send(JSON.stringify({plinkoCfgNow:curCfg(),rid:ridR,cfgAt:cfgAtR}));}catch(x){}return;}const k=mm.plinkoCmd;if(k==='flush'&&pending.length){volley=pending.length;}if(k==='sync'||k==='reveal'){try{ws.send(JSON.stringify({plinkoRound:round}));}catch(x){}}if(k==='sync'){try{ws.send(JSON.stringify({plinkoCfgNow:curCfg(),rid:ridR,cfgAt:cfgAtR}));}catch(x){}}if(k==='ping'){try{ws.send(JSON.stringify({plinkoStatus:{v:15,ws:ws&&ws.readyState,kw:net.kw,cd:net.cd,bg:budget,stopped,pending:pending.length,balls:balls.length,fly:balls.filter(b=>b.state==='fly').length,round:roundTotal(),rx:DBG.rx,bad:DBG.bad,hit:DBG.hit,last:DBG.last,frames:DBG.frames,err:DBG.err,ua:navigator.userAgent.slice(-60)}}));}catch(x){}return;}if(k==='reveal')doReveal(true);else if(k==='hide')doReveal(false);else if(k==='reset')doNewRound();};c.onclose=()=>{if(cmdWs===c)setTimeout(cmdListen,4000);};};cmdListen();}
 else if(QS.get('session')){connect();}
 $('copyOv').insertAdjacentHTML('afterend',' <button class="btn ghost" id="copyRec">複製電腦紀錄用網址</button>');
 $('copyRec').onclick=()=>{const u=`${location.href.split('?')[0]}?mode=record&session=${encodeURIComponent(net.sid)}`;navigator.clipboard.writeText(u).then(()=>{$('ovTip').textContent='已複製 ✓';setTimeout(()=>$('ovTip').textContent='',2000);});};
@@ -521,7 +523,7 @@ const TDEF={rx:0,ry:0,rz:0,sc:100,op:85};
 var tilt=Object.assign({},TDEF,LS('tilt',{}));
 ['rx','ry','rz','sc','op'].forEach(k=>{if(QS.get(k)!=null)tilt[k]=+QS.get(k);});
 if(OV){const r=LS('tiltR',null);if(r)tilt=Object.assign({},TDEF,r);}
-function pushCfg(){if(OV||!resWs||resWs.readyState!==1)return;try{resWs.send(JSON.stringify({plinkoCfg:{needName:net.needName,kw:net.kw,cd:net.cd,bg:budget,tiers,bmin:bMin,bmax:bMax,wr:winRate,gs:gsec}}));}catch(e){}}
+function pushCfg(fromEdit){if(OV)return;if(fromEdit!==false){cfgAt=Date.now();SV('cfgAt',cfgAt);}if(!resWs||resWs.readyState!==1)return;try{resWs.send(JSON.stringify({cfgAt,plinkoCfg:{needName:net.needName,kw:net.kw,cd:net.cd,bg:budget,tiers,bmin:bMin,bmax:bMax,wr:winRate,gs:gsec}}));}catch(e){}}
 let tiltT=0;function pushTilt(){if(!resWs||resWs.readyState!==1)return;clearTimeout(tiltT);tiltT=setTimeout(()=>{try{resWs.send(JSON.stringify({plinkoTilt:tilt}));}catch(e){}},80);}
 function applyTilt(){tilt=Object.assign({},TDEF,{op:100});cv.style.transform=`rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) rotateZ(${tilt.rz}deg) scale(${tilt.sc/100})`;cv.style.opacity=tilt.op/100;
   ['rx','ry','rz','sc','op'].forEach(k=>{$(k).value=tilt[k];$('v_'+k).textContent=tilt[k]+(k==='sc'||k==='op'?'%':'°');});}
@@ -563,5 +565,5 @@ var _lastCfgJ='';
 function adoptCfgP(c){const j=JSON.stringify(c);if(j===_lastCfgJ)return;_lastCfgJ=j;if(JSON.stringify(curCfg())===j)return;
   const keepStop=stopped;applyCfg(c);stopped=keepStop;
   try{SV('kw',net.kw);SV('cd',net.cd);SV('needName',net.needName);SV('budget',budget);SV('tiers4',tiers);SV('bmin',bMin);SV('bmax',bMax);SV('winRate',winRate);SV('gsec',gsec);}catch(e){}}
-if(REC)setInterval(()=>{if(sendCmd)sendCmd('sync');},4000);
+if(REC)setInterval(()=>{if(sendCmd)sendCmd('sync');const ok=phoneAt&&Date.now()-phoneAt<12000;setState(ok?'✅ 手機彈珠台已連上（代碼 '+net.sid+'）':'⚠️ 手機彈珠台沒有回應：請確認直播手機有顯示彈珠台；還是不行就在手機重新整理直播畫面');},4000);
 </script></body></html>

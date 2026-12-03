@@ -32,6 +32,12 @@ input[type=range]{width:100%}
 .c .nm{flex:0 0 auto;color:var(--gold);font-weight:700;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .c .tx{flex:1 1 auto;word-break:break-all}
 .c .tg{flex:0 0 auto;font-size:13px;background:#e2c28a;color:#2a1d08;border-radius:6px;padding:0 6px}
+.c .tg.w{background:#3b4252;color:#cfd6e4}
+.sw{display:flex;align-items:center;gap:10px;background:#232832;border:2px solid #3a404c;border-radius:14px;padding:10px 14px;margin-top:10px;font-weight:800;font-size:19px;cursor:pointer}
+.sw input{width:26px;height:26px}
+.sw.on{border-color:#8fe39a;background:#1f2b22}
+#qlist{margin-top:6px;font-size:15px;color:var(--sub)}
+#qlist b{color:var(--txt)}
 #st{font-size:15px}
 /* ===== 直播畫面上的提問 ===== */
 .qa{position:absolute;inset:0;pointer-events:none;--side:1}
@@ -39,7 +45,7 @@ input[type=range]{width:100%}
 .qa.on .who{bottom:calc(var(--by,4)*1cqh - 7cqw)}
 .qa .who img{width:100%;height:100%;display:block;transform-origin:50% 100%;animation:sway 2.4s ease-in-out infinite;filter:drop-shadow(0 1cqw 2cqw rgba(0,0,0,.25))}
 @keyframes sway{0%,100%{transform:rotate(0) translateY(0)}50%{transform:rotate(-2deg) translateY(-.8cqw)}}
-.qa .bb{position:absolute;bottom:calc(var(--by,4)*1cqh + 43cqw);max-width:74cqw;min-width:34cqw;background:#fff;color:#1a1a1a;border:1cqw solid #1a1a1a;border-radius:6cqw;
+.qa .bb{position:absolute;bottom:calc(var(--by,4)*1cqh + 43cqw);max-width:var(--mw,74cqw);min-width:34cqw;background:#fff;color:#1a1a1a;border:1cqw solid #1a1a1a;border-radius:6cqw;
   padding:3cqw 4.4cqw 3.4cqw;box-shadow:1.4cqw 1.6cqw 0 rgba(0,0,0,.35);transform:scale(0);transition:transform .45s cubic-bezier(.2,1.5,.4,1) .25s}
 .qa.on .bb{transform:scale(1)}
 .qa .bb .n{font-weight:900;font-size:3.4cqw;color:#c2410c;margin-bottom:.6cqw}
@@ -60,24 +66,28 @@ body.ov #wrap{display:none}
 <body>
 <div id="ovStage" style="display:none"></div>
 <div id="wrap">
-  <div id="stageBox"><div id="stage"></div><div class="tip">↑ 直播畫面預覽</div></div>
+  <div id="stageBox"><div id="stage"></div><div class="tip">↑ 直播畫面（跟手機同步）</div></div>
   <div id="panel">
     <h2>💬 觀眾提問</h2>
     <div id="st" class="tip">連線中…</div>
-    <div class="row" style="margin-top:8px"><button class="btn red" id="hide">🙈 馬上收起來</button><span class="tip">點一下留言就會顯示到直播，<span id="durTxt">30</span> 秒後自動收起來。</span></div>
+    <label class="sw" id="autoBox"><input type="checkbox" id="cAuto"> 🤖 自動顯示：客人留言像問題，就自動上直播</label>
+    <div class="tip" style="margin-top:4px">同時最多 2 個（左下、右下各一個），每個顯示 <span id="durTxt">30</span> 秒；超過的會排隊，依序出現。排隊超過 <span id="waitTxt">2</span> 分鐘的會自動跳過。</div>
+    <div id="qlist"></div>
+    <div class="row" style="margin-top:8px"><button class="btn red" id="hide">🙈 全部收起來（排隊的也清掉）</button></div>
 
     <h3>① 直播留言（最新的在最上面）</h3>
     <div class="row"><label style="margin:0"><input type="checkbox" id="onlyQ" checked> 只看像問題的留言（有「?」「嗎」「請問」「多少」「有沒有」…）</label></div>
+    <div class="tip">想讓某則留言馬上上直播：點它一下（會插隊，直接顯示）。</div>
     <div id="cm" style="margin-top:8px"></div>
 
     <h3>② 自己打一個問題</h3>
     <div class="row"><input type="text" id="mName" placeholder="名字（可以空白）" style="flex:0 0 180px"><input type="text" id="mQ" placeholder="問題，例如：這件 M 腰圍多少？" style="flex:1 1 260px"><button class="btn gold" id="mGo">顯示</button></div>
 
     <h3>③ 樣子和位置</h3>
-    <label>放在哪一邊<select id="cSide"><option value="l">左下</option><option value="r">右下</option></select></label>
     <label>離底部的高度 <span id="vB"></span><input type="range" id="cB" min="0" max="40"></label>
-    <label>大小 <span id="vS"></span><input type="range" id="cS" min="40" max="100"></label>
-    <label>顯示幾秒<select id="cDur"><option>15</option><option>20</option><option selected>30</option><option>45</option><option>60</option></select></label>
+    <label>大小 <span id="vS"></span><input type="range" id="cS" min="40" max="80"></label>
+    <label>每個顯示幾秒<select id="cDur"><option>10</option><option>15</option><option>20</option><option>30</option><option>45</option><option>60</option></select></label>
+    <label>排隊最多等幾分鐘（太久的問題就跳過）<select id="cWait"><option value="1">1 分鐘</option><option value="2">2 分鐘</option><option value="3">3 分鐘</option><option value="5">5 分鐘</option></select></label>
     <label><input type="checkbox" id="cName" checked> 顯示提問的人的名字</label>
     <div class="tip">提醒：FB 手機版的留言會蓋在畫面下方，觀眾看直播時下面那一塊比較容易被擋，可以把高度往上調。</div>
   </div>
@@ -88,70 +98,113 @@ const SERVER=QS.get('server')||'wss://io.socialstream.ninja';
 const LS=(k,d)=>{try{const v=localStorage.getItem('qa_'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}};
 const SV=(k,v)=>{try{localStorage.setItem('qa_'+k,JSON.stringify(v));}catch(e){}};
 let sid=QS.get('session')||'JUVRjNBuLH';
-const DEFCFG={side:'l',b:4,dur:30,name:true,s:65};
+const DEFCFG={b:4,dur:30,name:true,s:60,auto:true,wait:2};
 const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-const HAIR=['#3a2618','#6b4226','#1d1a1a','#8a5a32','#b9875a'],TOP=['#e8cfc0','#c9d8e8','#f3e3b5','#d8c8e8','#cfe3cf'];
+const SIDES=['l','r'];
 /* 背對鏡頭、舉手的觀眾 */
 const PEOPLE=[1,2,3,4,5].map(n=>`qa_p${n}.webp?v=1`);
 PEOPLE.forEach(u=>{const im=new Image();im.src=u;});
 function person(seed){return `<img src="${PEOPLE[seed%PEOPLE.length]}" alt="">`;}
-function renderQA(host,q,cfg,on){cfg=Object.assign({},DEFCFG,cfg||{});
-  let w=host.querySelector('.qa');if(!w){w=document.createElement('div');w.className='qa';host.appendChild(w);}
-  if(!q){w.classList.remove('on');return;}
-  const txt=String(q.q||'').trim(),len=[...txt].length;const fs=len<=10?6.6:len<=22?5.6:len<=40?4.7:len<=70?4:3.4;
-  w.className='qa '+(cfg.side==='r'?'r':'l');w.style.setProperty('--by',cfg.b);w.style.transform=`scale(${(cfg.s||65)/100})`;w.style.transformOrigin=cfg.side==='r'?'100% 100%':'0 100%';
-  w.innerHTML=`<div class="who">${person(q.seed||0)}</div><div class="bb" style="--fs:${fs}cqw">${cfg.name&&q.n?`<div class="n">${esc(q.n)} 問：</div>`:''}<div class="t">${esc(txt)}</div><div class="bar"><i></i></div></div>`;
-  if(on){void w.offsetWidth;requestAnimationFrame(()=>w.classList.add('on'));const bar=w.querySelector('.bar i');bar.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:Math.max(1,q.left||cfg.dur)*1000,easing:'linear',fill:'forwards'});}}
+const clean=t=>String(t||'').replace(/<img[^>]*alt="([^"]*)"[^>]*>/gi,'$1').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').trim();
+const isQ=t=>/[?？]|嗎|請問|多少|有沒有|有無|幾|哪|怎麼|會不會|是不是|能不能|可不可以|尺寸|身高|體重|公斤|kg/i.test(t);
+function seedOf(n){let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))>>>0;return h;}
+/* 畫一邊（左下 l／右下 r）的提問 */
+function renderQA(host,side,q,cfg,leftSec){cfg=Object.assign({},DEFCFG,cfg||{});
+  let w=host.querySelector('.qa.'+side);if(!w){w=document.createElement('div');w.className='qa '+side;host.appendChild(w);}
+  const sc=(cfg.s||60)/100;w.style.setProperty('--by',cfg.b);w.style.setProperty('--mw',Math.min(74,46/sc)+'cqw');w.style.transform=`scale(${sc})`;w.style.transformOrigin=side==='r'?'100% 100%':'0 100%';
+  const key=q?(q.id||'')+'|'+cfg.name+'|'+cfg.s+'|'+cfg.b:'';
+  if(!q){w.classList.remove('on');w.dataset.key='';return;}
+  if(w.dataset.key===key&&w.classList.contains('on'))return;
+  const swap=w.classList.contains('on')&&w.dataset.key!==key;w.dataset.key=key;
+  const draw=()=>{const txt=String(q.q||'').trim(),len=[...txt].length;const fs=len<=10?6.6:len<=22?5.6:len<=40?4.7:len<=70?4:3.4;
+    w.classList.remove('on');
+    w.innerHTML=`<div class="who">${person(q.seed||0)}</div><div class="bb" style="--fs:${fs}cqw">${cfg.name&&q.n?`<div class="n">${esc(q.n)} 問：</div>`:''}<div class="t">${esc(txt)}</div><div class="bar"><i></i></div></div>`;
+    void w.offsetWidth;requestAnimationFrame(()=>w.classList.add('on'));const dur=Math.max(1,cfg.dur);const left=Math.max(.5,leftSec==null?dur:leftSec);
+    w.querySelector('.bar i').animate([{transform:`scaleX(${left/dur})`},{transform:'scaleX(0)'}],{duration:left*1000,easing:'linear',fill:'forwards'});};
+  if(swap){w.classList.remove('on');setTimeout(()=>{if(w.dataset.key===key)draw();},450);}else draw();}
 
 if(OV){
+  /* ===== 手機直播畫面：自己接留言、自己排隊、自己顯示 ===== */
   document.documentElement.classList.add('ov');document.body.classList.add('ov');
   const host=document.getElementById('ovStage');host.style.display='block';
-  let q=null,cfg=DEFCFG,hideT=0,until=0;
+  let cfg=Object.assign({},DEFCFG,LS('cfgR',{}));
+  const slot={l:null,r:null};let queue=[];
   let ws;function send(o){try{ws&&ws.readyState===1&&ws.send(JSON.stringify(o));}catch(e){}}
-  const pong=()=>send({qaPong:{on:Date.now()<until,t:Date.now()}});
-  function hide(){until=0;clearTimeout(hideT);const w=host.querySelector('.qa');if(w)w.classList.remove('on');pong();}
-  function show(d){q=d.q;cfg=d.cfg||cfg;const dur=+cfg.dur||30;until=Date.now()+dur*1000;q.left=dur;
-    const w=host.querySelector('.qa');if(w&&w.classList.contains('on')){w.classList.remove('on');setTimeout(()=>renderQA(host,q,cfg,true),450);}else renderQA(host,q,cfg,true);
-    clearTimeout(hideT);hideT=setTimeout(hide,dur*1000);pong();}
+  const pub=q=>q&&{id:q.id,n:q.n,q:q.q,seed:q.seed,end:q.end};
+  const pong=()=>send({qaPong:{v:2,t:Date.now(),cfg,l:pub(slot.l),r:pub(slot.r),queue:queue.map(pub),on:!!(slot.l||slot.r)}});
+  function paint(){SIDES.forEach(s=>renderQA(host,s,slot[s],cfg,slot[s]?(slot[s].end-Date.now())/1000:0));}
+  function fresh(q){q.seed=seedOf(q.n||q.q);const o=slot.l||slot.r;if(o&&o.seed%5===q.seed%5)q.seed++;return q;}
+  function put(side,q){q.end=Date.now()+(+cfg.dur||30)*1000;slot[side]=fresh(q);}
+  function tick(){const now=Date.now();let ch=false;
+    SIDES.forEach(s=>{if(slot[s]&&now>=slot[s].end){slot[s]=null;ch=true;}});
+    const maxWait=(+cfg.wait||2)*60000;const n0=queue.length;queue=queue.filter(q=>now-q.at<maxWait);if(queue.length!==n0)ch=true;
+    for(const s of SIDES){if(!slot[s]&&queue.length){put(s,queue.shift());ch=true;}}
+    if(ch){paint();pong();}}
+  const busy=n=>n&&[slot.l,slot.r,...queue].some(x=>x&&x.n===n);
+  function addAuto(name,text){if(!cfg.auto)return;const t=clean(text);if(!t||!isQ(t)||[...t].length>90)return;
+    if(busy(name))return;                                   // 同一個人已經在顯示或排隊，就不重複
+    if([slot.l,slot.r,...queue].some(x=>x&&x.q===t))return;
+    queue.push({id:'a'+Date.now()+Math.random().toString(36).slice(2,6),n:name,q:t,at:Date.now()});queue=queue.slice(-20);tick();pong();}
+  function showNow(q){q=Object.assign({},q,{id:q.id||('m'+Date.now()),at:Date.now()});
+    queue=queue.filter(x=>x.q!==q.q);
+    const had=SIDES.find(x=>slot[x]&&slot[x].q===q.q);if(had){slot[had].end=Date.now()+(+cfg.dur||30)*1000;const w=host.querySelector('.qa.'+had);if(w)w.dataset.key='';paint();pong();return;}
+    const free=SIDES.find(s=>!slot[s]);const side=free||(slot.l.end<=slot.r.end?'l':'r');put(side,q);paint();pong();}
+  function hideAll(){slot.l=slot.r=null;queue=[];paint();pong();}
   function connect(){ws=new WebSocket(SERVER);ws.onopen=()=>{ws.send(JSON.stringify({join:sid,in:6,out:5}));setTimeout(pong,300);};
     ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}const d=m.overlayNinja||m;
-      if(d.qaShow)show(d.qaShow);if(d.qaHide)hide();if(d.qaPing)pong();};
+      if(d.qaCfg){cfg=Object.assign({},DEFCFG,d.qaCfg);SV('cfgR',cfg);SIDES.forEach(s=>{const w=host.querySelector('.qa.'+s);if(w)w.dataset.key='';});paint();pong();}
+      if(d.qaShow)showNow(d.qaShow.q||d.qaShow);if(d.qaHide)hideAll();if(d.qaPing)pong();};
     ws.onclose=()=>setTimeout(connect,3000);}
-  connect();setInterval(pong,20000);
+  function listen(){const c=new WebSocket(SERVER);c.onopen=()=>c.send(JSON.stringify({join:sid,in:4,out:99}));
+    c.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}const d=m.overlayNinja||m;if(d&&d.chatmessage)addAuto(String(d.chatname||'').trim(),d.chatmessage);};
+    c.onclose=()=>setTimeout(listen,3000);}
+  connect();listen();setInterval(tick,500);setInterval(pong,5000);
+  window.__qa={slot:()=>slot,queue:()=>queue,add:addAuto};
 }else{
+  /* ===== 電腦控制台 ===== */
   const $=id=>document.getElementById(id);
-  let cfg=Object.assign({},DEFCFG,LS('cfg',{})),cms=[],liveKey='',seen=0,phoneOn=false,liveUntil=0;
+  let cfg=Object.assign({},DEFCFG,LS('cfg',{})),cms=[],seen=0,st={l:null,r:null,queue:[]};
   let ws;function send(o){if(ws&&ws.readyState===1){try{ws.send(JSON.stringify(o));return true;}catch(e){}}return false;}
+  const pushCfg=()=>send({qaCfg:cfg});
   function connect(){ws=new WebSocket(SERVER);ws.onopen=()=>{ws.send(JSON.stringify({join:sid,in:5,out:6}));setTimeout(()=>send({qaPing:1}),300);};
-    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}const d=m.overlayNinja||m;if(d.qaPong){seen=Date.now();phoneOn=!!d.qaPong.on;paintSt();}};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}const d=m.overlayNinja||m;
+      if(d.qaPong){seen=Date.now();const p=d.qaPong;if(p.v===2){st={l:p.l,r:p.r,queue:p.queue||[]};if(p.cfg&&JSON.stringify(p.cfg)!==JSON.stringify(cfg)&&Date.now()-editAt>3000){cfg=Object.assign({},DEFCFG,p.cfg);SV('cfg',cfg);paintCfg();demoOn=false;}}paintStage();paintCm();paintSt();}};
     ws.onclose=()=>setTimeout(connect,3000);}
-  /* 直播留言（外掛送出來的） */
-  const isQ=t=>/[?？]|嗎|請問|多少|有沒有|有無|幾|哪|怎麼|會不會|是不是|能不能|可不可以|尺寸|身高|體重|公斤|kg/i.test(t);
   function listen(){const c=new WebSocket(SERVER);c.onopen=()=>c.send(JSON.stringify({join:sid,in:4,out:99}));
     c.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}const d=m.overlayNinja||m;if(!d||!d.chatmessage)return;
-      const t=String(d.chatmessage).replace(/<img[^>]*alt="([^"]*)"[^>]*>/gi,'$1').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').trim();if(!t)return;
+      const t=clean(d.chatmessage);if(!t)return;
       cms.unshift({n:String(d.chatname||'').trim(),q:t,k:Date.now()+Math.random(),isq:isQ(t)});cms=cms.slice(0,150);paintCm();};
     c.onclose=()=>setTimeout(listen,3000);}
+  function tagOf(x){if([st.l,st.r].some(y=>y&&y.q===x.q&&y.n===x.n))return '<span class="tg">直播中</span>';const i=st.queue.findIndex(y=>y&&y.q===x.q&&y.n===x.n);return i>=0?`<span class="tg w">排隊第 ${i+1}</span>`:'';}
   function paintCm(){const only=$('onlyQ').checked;const list=cms.filter(x=>!only||x.isq);
-    $('cm').innerHTML=list.length?list.slice(0,80).map(x=>`<div class="c${x.isq?' q':''}${x.k===liveKey?' live':''}" data-k="${x.k}"><span class="nm">${esc(x.n)}</span><span class="tx">${esc(x.q)}</span>${x.k===liveKey?'<span class="tg">直播中</span>':''}</div>`).join('')
+    $('cm').innerHTML=list.length?list.slice(0,80).map(x=>{const tg=tagOf(x);return `<div class="c${x.isq?' q':''}${tg.includes('直播中')?' live':''}" data-k="${x.k}"><span class="nm">${esc(x.n)}</span><span class="tx">${esc(x.q)}</span>${tg}</div>`;}).join('')
       :`<div class="tip">${cms.length?'目前沒有像問題的留言（可以把上面的勾拿掉看全部）':'還沒收到留言。直播開始、外掛有在跑，留言就會出現在這裡。'}</div>`;
     $('cm').querySelectorAll('.c').forEach(el=>el.onclick=()=>{const x=cms.find(y=>String(y.k)===el.dataset.k);if(x)go(x);});}
   $('onlyQ').onchange=paintCm;
-  function seedOf(n){let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))>>>0;return h;}
-  function go(x){const q={n:x.n,q:x.q,seed:seedOf(x.n||x.q)};if(!send({qaShow:{q,cfg}})){alert('還沒連上，等幾秒再按一次。');return;}
-    liveKey=x.k;liveUntil=Date.now()+cfg.dur*1000;paintCm();renderQA($('stage'),Object.assign({left:cfg.dur},q),cfg,true);
-    clearTimeout(go.t);go.t=setTimeout(()=>{liveKey='';paintCm();renderQA($('stage'),null,cfg,false);},cfg.dur*1000);paintSt();}
-  $('mGo').onclick=()=>{const t=$('mQ').value.trim();if(!t){$('mQ').focus();return;}go({n:$('mName').value.trim(),q:t,k:'m'+Date.now()});$('mQ').value='';};
+  function go(x){if(!send({qaShow:{q:{n:x.n,q:x.q}}})){alert('還沒連上，等幾秒再按一次。');return;}setTimeout(()=>send({qaPing:1}),200);}
+  $('mGo').onclick=()=>{const t=$('mQ').value.trim();if(!t){$('mQ').focus();return;}go({n:$('mName').value.trim(),q:t});$('mQ').value='';};
   $('mQ').addEventListener('keydown',e=>{if(e.key==='Enter')$('mGo').click();});
-  $('hide').onclick=()=>{send({qaHide:1});liveKey='';liveUntil=0;clearTimeout(go.t);paintCm();renderQA($('stage'),null,cfg,false);paintSt();};
-  function paintSt(){const ok=Date.now()-seen<45000,left=Math.max(0,Math.ceil((liveUntil-Date.now())/1000));
-    $('st').innerHTML=(ok?'<b style="color:#8fe39a">✅ 手機已連上</b>':'<span style="color:#ffb070">⚠️ 手機還沒連上（手機 PRISM 的總台圖層要重新整理過一次）</span>')+'　・　'+(left?`<b style="color:var(--gold)">💬 直播上顯示中，還有 ${left} 秒</b>`:'直播上沒有顯示提問');}
-  setInterval(()=>{paintSt();},1000);setInterval(()=>send({qaPing:1}),10000);
-  function paintCfg(){$('cSide').value=cfg.side;$('cB').value=cfg.b;$('vB').textContent=cfg.b+'%';$('cDur').value=String(cfg.dur);$('cS').value=cfg.s;$('vS').textContent=cfg.s+'%';$('cName').checked=cfg.name;$('durTxt').textContent=cfg.dur;}
-  function cfgChanged(){cfg={side:$('cSide').value,b:+$('cB').value,dur:+$('cDur').value,name:$('cName').checked,s:+$('cS').value};SV('cfg',cfg);paintCfg();demo();}
-  ['cSide','cB','cDur','cName','cS'].forEach(id=>$(id).addEventListener('input',cfgChanged));
-  function demo(){if(liveKey)return;renderQA($('stage'),{n:'王小美',q:'請問這件 M 腰圍多少？我 160 公分 52 公斤穿得下嗎？',seed:7,left:cfg.dur},cfg,true);}
-  paintCfg();paintCm();connect();listen();paintSt();demo();
+  $('hide').onclick=()=>{send({qaHide:1});st={l:null,r:null,queue:[]};paintStage();paintCm();paintSt();};
+  let demoOn=false;
+  function paintStage(){const live=Date.now()-seen<15000;
+    if(live&&(st.l||st.r)){demoOn=false;SIDES.forEach(s=>renderQA($('stage'),s,st[s],cfg,st[s]?(st[s].end-Date.now())/1000:0));return;}
+    if(!demoOn){demoOn=true;renderQA($('stage'),'l',{id:'d1',n:'王小美',q:'請問這件 M 腰圍多少？',seed:7},cfg,cfg.dur);renderQA($('stage'),'r',{id:'d2',n:'Amy',q:'160 公分 52 公斤穿得下嗎？',seed:3},cfg,cfg.dur);}}
+  function paintSt(){const ok=Date.now()-seen<15000;
+    $('st').innerHTML=(ok?'<b style="color:#8fe39a">✅ 手機已連上</b>':'<span style="color:#ffb070">⚠️ 手機還沒連上（手機 PRISM 的總台圖層要重新整理過一次）</span>');
+    const sec=q=>Math.max(0,Math.ceil((q.end-Date.now())/1000));const parts=[];
+    if(st.l)parts.push(`左下：<b>${esc(st.l.n||'')}</b> ${esc(st.l.q)}（${sec(st.l)} 秒）`);
+    if(st.r)parts.push(`右下：<b>${esc(st.r.n||'')}</b> ${esc(st.r.q)}（${sec(st.r)} 秒）`);
+    parts.push(st.queue.length?`排隊中 <b>${st.queue.length}</b> 個`:'沒有排隊的問題');
+    $('qlist').innerHTML=ok?parts.join('<br>'):'';
+    $('autoBox').classList.toggle('on',!!cfg.auto);}
+  setInterval(paintSt,1000);setInterval(()=>send({qaPing:1}),8000);
+  function paintCfg(){$('cAuto').checked=!!cfg.auto;$('cB').value=cfg.b;$('vB').textContent=cfg.b+'%';$('cDur').value=String(cfg.dur);$('cWait').value=String(cfg.wait);$('cS').value=cfg.s;$('vS').textContent=cfg.s+'%';$('cName').checked=cfg.name;$('durTxt').textContent=cfg.dur;$('waitTxt').textContent=cfg.wait;}
+  let editAt=0;function cfgChanged(){editAt=Date.now();cfg={auto:$('cAuto').checked,b:+$('cB').value,dur:+$('cDur').value,wait:+$('cWait').value,name:$('cName').checked,s:+$('cS').value};SV('cfg',cfg);paintCfg();pushCfg();demoOn=false;paintStage();paintSt();}
+  ['cAuto','cB','cDur','cWait','cName','cS'].forEach(id=>$(id).addEventListener('input',cfgChanged));$('cAuto').addEventListener('change',cfgChanged);
+  /* 舊設定轉換：預設改成自動、小一點 */
+  if(!LS('v2_done',false)){cfg.auto=true;cfg.wait=cfg.wait||2;if(cfg.s>60)cfg.s=60;delete cfg.side;SV('cfg',cfg);SV('v2_done',true);}
+  if(![10,15,20,30,45,60].includes(+cfg.dur))cfg.dur=30;
+  paintCfg();paintCm();connect();listen();paintSt();paintStage();
 }
 </script>
 </body>

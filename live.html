@@ -9,9 +9,9 @@ html,body{margin:0;height:100%;background:#14161b;color:#eceef2;font:18px/1.5 "M
 iframe{position:absolute;left:0;top:54px;width:100%;height:calc(100% - 54px);border:0;background:#14161b}
 iframe.off{visibility:hidden;pointer-events:none}
 </style></head><body>
-<div id="tabs"><button data-t="pin" class="on">📌 置頂框／跟播</button><button data-t="sweet">💗 甜甜價</button><button data-t="qa">💬 觀眾提問</button></div>
+<div id="tabs"><button data-t="pin" class="on">📌 置頂框／跟播</button><button data-t="qa">💬 觀眾提問</button></div>
 <script>
-const q=location.search||'?mode=record';const T=['pin','sweet','qa'];let cur=(location.hash||'#pin').slice(1);if(!T.includes(cur))cur='pin';
+const q=location.search||'?mode=record';const T=['pin','qa'];let cur=(location.hash||'#pin').slice(1);if(!T.includes(cur))cur='pin';
 T.forEach(t=>{const f=document.createElement('iframe');f.id='f_'+t;f.src=t+'.html'+q;f.allow='clipboard-write; clipboard-read';document.body.appendChild(f);});
 function go(t){cur=t;T.forEach(x=>document.getElementById('f_'+x).classList.toggle('off',x!==t));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));history.replaceState(null,'','#'+t);document.getElementById('f_'+t).focus();}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.t));go(cur);
