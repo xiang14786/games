@@ -203,16 +203,17 @@ const QP=(()=>{
     let toks=s.split(/\s+/).filter(Boolean);
     if(toks.length){const km=toks[0].match(/^(\d+(?:\.\d+)?)([^\d\s.\-~%／\/].*)$/);if(km&&!/\d/.test(km[2]))toks.splice(0,1,km[1],km[2]);}
     if(toks.length&&/^\d+(\.\d+)?$/.test(toks[0])){o.krw=Math.round(parseFloat(toks[0])*1000);toks.shift();}
-    const meas=[];let suitTok='';
+    const meas=[],lim=[];let suitTok='';
     const GARM_ONLY=new RegExp('^(?:'+GARM+')$');
     toks.forEach((t,ti)=>{
       if(o.name&&GARM_ONLY.test(t)&&/^f?\d/i.test(toks[ti+1]||'')){meas.push(t);return;}
       if(COLOR_RE.test(t)||SIZE_RE.test(t)){o.cs.push(SIZE_RE.test(t)?t.toUpperCase():t);return;}
-      let cm=t.match(COLORN_RE);if(cm){o.cs.push(cm[1]);o.feats.push('限量'+cm[2]+'件');return;}
+      let cm=t.match(COLORN_RE);if(cm){const c=cm[1].replace(/色$/,'');if(!o.cs.includes(c)&&!o.cs.includes(cm[1]))o.cs.push(c);lim.push(c+'色限量'+cm[2]+'件');return;}
       if(/\d/.test(t)&&MEAS_ONLY.test(t)){meas.push(t);return;}
       if(!/\d/.test(t)&&/^[^+＋]+[+＋][^+＋]+$/.test(t)){suitTok=t.replace(/＋/g,'+');return;}
       if(!o.name&&!/\d/.test(t)){o.name=t;return;}
       o.feats.push(t.replace(/沒(?=抽繩|口袋|拉鍊|拉鏈|內襯|彈性|鈕扣|釦子|襯)/g,'無'));});
+    o.feats=o.feats.concat(lim);
     const type=kind(o.name);
     let groups=parseMeasure(meas.join(' '));
     const garms=groups.filter(g=>g.garm);
@@ -255,6 +256,8 @@ const QP=(()=>{
     return recalc(q);}
   const priceStr=(p1,p2,sale)=>p1?(p2?(sale?`原價$${p1}/特價$${p2}`:`發瘋$${p1}/直播$${p2}`):`$${p1}`):'';
   function block(it,withKrw){const q=it.q;let L=[];
+    /* 特價的跟播排版：標號 → 顏色 → 尺寸 → 特色／限量 → 最後一行價錢（記事本匯出仍用舊格式，出貨小幫手才讀得到價錢和店家） */
+    if(q&&q.sale&&!withKrw){L.push(`${it.code}標`);if(q.cs.length)L.push(q.cs.join(' '));if(q.suit)L.push(q.suit);L=L.concat(q.meas,q.feats);if(q.p1)L.push(q.p2?`原價$${q.p1}／特價$${q.p2}`:`特價$${q.p1}`);return L.join('\n');}
     if(q){L.push(`${it.code}標[${q.store}]${q.sale?'[特價]':''}${q.name}`);const p=priceStr(q.p1,q.p2,q.sale);if(p)L.push(p);if(q.cs.length)L.push(q.cs.join(' '));if(q.suit)L.push(q.suit);L=L.concat(q.meas,q.feats);if(withKrw)L.push('','/'+(q.krw||0));}
     else{L.push(`${it.code}標${it.name||''}`);if(it.price)L.push(it.price);L=L.concat(it.lines||[]);if(withKrw&&it.krw)L.push('','/'+it.krw);}
     return L.join('\n');}
