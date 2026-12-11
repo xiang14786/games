@@ -76,6 +76,8 @@ input[type=range]{width:100%}
 .pc .nm{font-weight:800;font-size:calc(3.9cqw*var(--s,1));color:#fff;line-height:1.3;margin-top:.6cqw}
 .pc .ln{font-weight:700;font-size:calc(3.6cqw*var(--s,1));color:#f3ede2;line-height:1.32}
 .pc .pr{font-weight:900;font-size:calc(4.6cqw*var(--s,1));color:#ffe08a;margin-top:.6cqw}
+.pc .pr s{font-size:.72em;color:#cfc6b4;opacity:.85;text-decoration-thickness:.12em;margin-right:.3em}
+.pc .pr .lv{display:inline-block;font-size:1.3em;color:#ff7a6b;text-shadow:0 .2cqw .8cqw rgba(0,0,0,.6)}
 /* 手機圖層 */
 body.ov,html.ov{background:transparent!important}
 body.ov #wrap{display:none}
@@ -88,7 +90,7 @@ body.ov #wrap{display:none}
 <div id="wrap">
   <div id="stageBox"><div id="stage"></div><div class="tip">↑ 直播畫面預覽（手機上看起來的位置）</div></div>
   <div id="panel">
-    <h2>📌 置頂框</h2>
+    <h2>📌 置頂框 <span id="listSw" style="font-size:16px;margin-left:10px"><button class="btn ghost" data-l="">🎬 跟播清單</button> <button class="btn ghost" data-l="stock">📦 現貨清單</button></span></h2>
     <div id="st" class="tip">連線中…</div>
     <div class="row" style="margin-top:8px">
       <button class="btn ghost" id="prev">◀ 上一標</button>
@@ -267,8 +269,11 @@ const QP=(()=>{
 <script>
 const QS=new URLSearchParams(location.search),OV=QS.get('mode')==='overlay';
 const SERVER=QS.get('server')||'wss://io.socialstream.ninja';
-const LS=(k,d)=>{try{const v=localStorage.getItem('pn_'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}};
-const SV=(k,v)=>{try{localStorage.setItem('pn_'+k,JSON.stringify(v));return true;}catch(e){return false;}};
+let LIST='';try{LIST=localStorage.getItem('pn_list')||'';}catch(e){}if(new URLSearchParams(location.search).get('mode')==='overlay')LIST='';
+const STOCK=LIST==='stock';
+const LK=k=>STOCK&&['items','sel','qs','lastQ'].includes(k)?k+'_stock':k;   // 現貨清單另外存，不會跟跟播的標混在一起
+const LS=(k,d)=>{try{const v=localStorage.getItem('pn_'+LK(k));return v==null?d:JSON.parse(v);}catch(e){return d;}};
+const SV=(k,v)=>{try{localStorage.setItem('pn_'+LK(k),JSON.stringify(v));return true;}catch(e){return false;}};
 let sid=QS.get('session')||'JUVRjNBuLH';
 const DEFCFG={price:true,name:false,side:'l',y:5,s:86,a:55};
 const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -285,7 +290,7 @@ function renderCard(host,pin,cfg,on,anim=true){
     `<div class="tx"><div class="cd">${esc(pin.code)}<small>標</small></div>`+
     (cfg.name&&pin.name?`<div class="nm">${esc(pin.name)}</div>`:'')+
     lines.map(l=>`<div class="ln">${esc(l)}</div>`).join('')+
-    (cfg.price&&pin.price?`<div class="pr">${esc(pin.price)}</div>`:'')+`</div>`;
+    (cfg.price&&pin.live?`<div class="pr">${pin.price?`<s>${esc(pin.price)}</s> `:''}<span class="lv">線上價 $${esc(pin.live)}</span></div>`:(cfg.price&&pin.price?`<div class="pr">${esc(pin.price)}</div>`:''))+`</div>`;
   if(on&&anim){c.classList.remove('on');void c.offsetWidth;requestAnimationFrame(()=>c.classList.add('on'));}else c.classList.toggle('on',!!on);
 }
 
@@ -364,8 +369,11 @@ if(OV){
     await addImage(cur(),f.getAsFile());save();paintList();paintEdit();resendIfLive();const m=`🖼 已把圖存到 ${cur().code}標（第 ${cur().nImg} 張）`;$('imgMsg').textContent=m;const qi=$('qImgMsg');if(qi)qi.textContent=m;});
   /* 清單 */
   function paintList(){preview();paintStrip();paintExp();}
+  let stockQ='';
   function paintStrip(){
-    $('strip').innerHTML=items.length?items.map((x,i)=>`<div class="sp${liveCode===x.code?' live':''}${i===selI?' sel':''}" data-i="${i}" title="${esc(x.name||'')}"><div class="th" style="${x.img?`background-image:url('${x.img}')`:''}">${x.img?'':'沒照片'}</div><b>${esc(x.code)}</b><small>${esc(x.name||'')}</small></div>`).join('')
+    let list=items.map((x,i)=>[x,i]);
+    if(STOCK){const q=stockQ.trim().toUpperCase();list=list.filter(([x,i])=>i===selI||(q?(String(x.code).toUpperCase().startsWith(q)||String(x.name||'').toUpperCase().includes(q)):true)).slice(0,60);}
+    $('strip').innerHTML=items.length?list.map(([x,i])=>`<div class="sp${liveCode===x.code?' live':''}${i===selI?' sel':''}" data-i="${i}" title="${esc(x.name||'')}"><div class="th" style="${x.img?`background-image:url('${x.img}')`:''}">${x.img?'':'沒照片'}</div><b>${esc(x.code)}</b><small>${esc(x.name||'')}</small></div>`).join('')
       :'<div class="tip">還沒有任何一標。在上面「⚡ 跟播輸入」打一行，或用下面的「整批匯入」。</div>';
     $('strip').querySelectorAll('.sp').forEach(el=>{const i=+el.dataset.i;
       el.onclick=()=>{selI=i;SV('sel',selI);if($('qAuto').checked)showCur();else paintList();paintEdit();};
@@ -396,7 +404,7 @@ if(OV){
     clearTimeout(edT);edT=setTimeout(()=>{paintStrip();paintExp();$('eHead').textContent=`✏️ 改 ${x.code}標（直接改字，馬上就存）`;if(liveCode===x.code)send({pinShow:{pin:pinOf(x),cfg}});},400);}));
   $('eDel').onclick=()=>{if(!cur())return;if(!confirm(`刪掉 ${cur().code}標？`))return;items.splice(selI,1);selI=Math.max(0,Math.min(selI,items.length-1));save();paintList();paintEdit();};
   /* 置頂 */
-  const pinOf=x=>({code:x.code,name:x.name,price:x.price,lines:x.lines,img:x.img});
+  const pinOf=x=>({code:x.code,name:x.name,price:x.price,lines:x.lines,img:x.img,live:x.live||''});
   function showCur(){const x=cur();if(!x)return;if(!send({pinShow:{pin:pinOf(x),cfg}})){alert('還沒連上，等幾秒再按一次。');return;}liveCode=x.code;phoneCode=x.code;SV('sel',selI);SV('live',{code:x.code,name:x.name||'',img:x.img||'',t:Date.now()});paintList();paintSt();}
   function resendIfLive(){const x=cur();if(x&&liveCode&&liveCode===x.code)send({pinShow:{pin:pinOf(x),cfg}});}
   $('show').onclick=showCur;
@@ -426,15 +434,23 @@ if(OV){
   const missOf=it=>{const m=(it.q?it.q.missing:(it.miss||[])).filter(x=>!(x==='顏色／尺寸'&&it.noColor));if(!it.nImg&&!it.img)m.push('圖');return m;};
   const sim=(a,b)=>{const A=new Set(a.split(/\s+/)),B=new Set(b.split(/\s+/));let n=0;A.forEach(x=>B.has(x)&&n++);return n/Math.max(1,new Set([...A,...B]).size);};
   async function copy(t){try{await navigator.clipboard.writeText(t);return true;}catch(e){try{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();return true;}catch(x){return false;}}}
-  async function showOut(it,note){const blk=QP.block(it,false);const ok=await copy(blk);const m=missOf(it).filter(x=>x!=='圖');
+  async function showOut(it,note){if(STOCK){$('qOut').innerHTML=`<div class="side"><div style="font-size:20px"><b style="color:var(--gold)">${esc(note||'')}</b></div><div>${esc(it.name||'')}　${esc(it.price||'')}${it.live?`　→　<b style="color:#ff7a6b">線上價 $${esc(it.live)}</b>`:''}</div></div>`;return;}const blk=QP.block(it,false);const ok=await copy(blk);const m=missOf(it).filter(x=>x!=='圖');
     const nx=qs.next||String(maxCode()+1);
     $('qOut').innerHTML=`<pre>${esc(blk)}</pre><div class="side">${note?`<div>${esc(note)}</div>`:''}<div>${ok?'📋 已複製':'（沒辦法自動複製，請自己選取）'}</div>
       ${m.length?`<div class="miss">⚠️ 缺：${m.join('、')}</div>`:''}${m.includes('顏色／尺寸')?`<button class="sbtn" id="qNoColor">這標沒有顏色，不用提醒</button>`:''}
       <div class="tip" id="qImgMsg">${it.nImg?`🖼 已有 ${it.nImg} 張圖`:'接著 Ctrl+V 貼圖就會存到這一標'}</div><div class="nx">下一個排 ${esc(nx)}</div></div>`;
     const b=$('qNoColor');if(b)b.onclick=()=>{it.noColor=true;save();showOut(it);paintExp();};}
-  function findCode(c){return items.findIndex(x=>String(x.code)===String(c));}
+  function findCode(c){c=String(c).toUpperCase();return items.findIndex(x=>String(x.code).toUpperCase()===c);}
   function afterChange(i,note){selI=i;save();paintList();paintEdit();showOut(items[i],note);if(liveCode===items[i].code||(qs.auto&&!note))showCur();}
   function qSubmit(){let raw=$('qIn').value.trim();if(!raw)return;
+    /* 現貨清單：打標號＝選這件（有勾自動就直接置頂）；標號＋$數字＝口播線上價（原價會變刪除線）；$0＝拿掉口播價 */
+    if(STOCK){raw=raw.replace(/＄/g,'$');let m=raw.match(/^([A-Za-z]{0,3}\d{2,6})\s*標?\s*(?:\$?\s*(\d[\d,]*))?\s*$/);let ti=-1,pr=null;
+      if(m){ti=findCode(m[1]);if(ti<0){alert(`現貨清單裡找不到 ${m[1]}標`);return;}if(m[2]!=null)pr=m[2].replace(/,/g,'');}
+      else if((m=raw.match(/^\$\s*(\d[\d,]*)$/))){ti=selI;pr=m[1].replace(/,/g,'');if(!items[ti]){alert('請先打標號選一件');return;}}
+      else{alert('現貨清單：打標號就會選到那件（例：AB037），要加口播價打「AB037 $790」或直接打「$790」（改現在選的那件），「$0」＝拿掉口播價。');return;}
+      const it=items[ti];if(pr!=null)it.live=+pr?String(+pr):'';selI=ti;stockQ='';save();$('qIn').value='';paintList();paintEdit();
+      showOut(it,pr!=null?(it.live?`${it.code}標 口播線上價 $${it.live}`:`${it.code}標 拿掉口播價`):`已選 ${it.code}標`);
+      if($('qAuto').checked||liveCode===it.code)showCur();return;}
     // 整段貼上（第一行是 3055標...）＝更新那一標
     if(/^\s*[A-Za-z]*\d+\s*標/.test(raw)&&raw.includes('\n')){const got=parseNote(raw);if(got.length){let last=-1;got.forEach(g=>{const i=findCode(g.code);if(i>=0){items[i]=Object.assign(items[i],{name:g.name,price:g.price,lines:g.lines,krw:g.krw||items[i].krw,q:null,miss:[]});last=i;}else{g.ses=sesOf();items.push(g);last=items.length-1;}});
       $('qIn').value='';afterChange(last,'已更新');return;}}
@@ -471,6 +487,15 @@ if(OV){
     const nextN=(parseInt(code.replace(/\D/g,''))||0)+1;qs.next=code.replace(/\d+$/,'')+nextN;SV('qs',qs);paintQs();SV('lastQ',code);
     $('qIn').value='';afterChange(findCode(code));}
   $('qIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();qSubmit();}});
+  $('qIn').addEventListener('input',()=>{if(!STOCK)return;stockQ=$('qIn').value.replace(/\$.*$/,'').trim();paintStrip();});
+  document.querySelectorAll('#listSw button').forEach(b=>{if((b.dataset.l||'')===LIST)b.classList.replace('ghost','gold');b.onclick=()=>{try{localStorage.setItem('pn_list',b.dataset.l);}catch(e){}location.reload();};});
+  /* 從後台「存貨商品」整批帶進現貨清單（由後台那一頁送過來） */
+  window.addEventListener('message',e=>{if(!STOCK||e.origin!=='https://my.hotsnet.com')return;const d=e.data||{};
+    if(d.pinStockImport&&Array.isArray(d.pinStockImport)){const old={};items.forEach(x=>{old[x.code+'|'+x.name]=x;});
+      items=d.pinStockImport.map(x=>{const o=old[x.code+'|'+x.name];return Object.assign({id:uid(),nImg:0,ses:'現貨'},x,o&&o.live?{live:o.live}:{});});
+      selI=0;save();paintList();paintEdit();const h=[...document.querySelectorAll('h3')].find(x=>/現貨/.test(x.textContent));if(h)h.textContent=`📦 現貨（共 ${items.length} 件，打標號或品名就會篩出來）`;
+      try{e.source.postMessage({pinStockOk:items.length},e.origin);}catch(x){}}});
+  if(STOCK){document.title='📦 現貨置頂框';['qStore','qNext','qSel'].forEach(id=>{const e=$(id);if(e)e.style.display='none';});const sl=$('qSale').closest('label');if(sl)sl.style.display='none';[...document.querySelectorAll('#qbox .tip')].forEach(t=>{if(/下一標/.test(t.textContent))t.style.display='none';});const h=[...document.querySelectorAll('h3')].find(x=>/這週的標/.test(x.textContent));if(h)h.textContent=`📦 現貨（共 ${items.length} 件，打標號或品名就會篩出來）`;$('qIn').placeholder='打標號按 Enter 就會選到（有勾「直接置頂」就會馬上置頂）\n口播價：AB037 $790，或直接打 $790（改現在選的那件）；$0＝拿掉口播價';}
   $('qStore').addEventListener('change',paintExp);
   /* ===== ⑥ 播完了 ===== */
   const SES_NOTE='（記事本匯入）';
