@@ -114,6 +114,12 @@ body.ov #wrap{display:none}
 
     <h3>這週的標（點照片選那一標）</h3>
     <div id="strip"></div>
+    <div id="plogBox" style="display:none;margin-top:14px;border:2px solid #3a404c;border-radius:14px;padding:10px 12px;background:#1b1f27">
+      <div class="row" style="align-items:center"><b style="color:var(--gold);font-size:19px">📒 播出紀錄</b><span class="tip" id="plogSt"></span>
+        <span style="flex:1"></span><select id="plogDay" style="flex:0 0 150px"></select><button class="btn ghost" id="plogXls">⬇️ 匯出 Excel</button><button class="btn ghost" id="plogClr">🗑 清掉這天</button></div>
+      <div class="tip">每置頂一件就自動記一筆：置頂時間、原價、線上價、當時庫存；置頂那段時間觀眾留言「+1」「黑+2」「AB037 +1」這種都會算進加單。</div>
+      <div style="max-height:40vh;overflow:auto;margin-top:6px"><table id="plogTbl" style="width:100%;border-collapse:collapse;font-size:15px"></table></div>
+    </div>
     <div class="tip" id="imgMsg">金框＝直播上正在置頂的。選好一標後按 Ctrl+V 可以貼圖，也可以把照片拖到那一標上。快捷鍵：← → 換標、Enter 置頂、Esc 收起來。</div>
 
     <h3 id="eHead">✏️ 改這一標</h3>
@@ -405,10 +411,42 @@ if(OV){
   $('eDel').onclick=()=>{if(!cur())return;if(!confirm(`刪掉 ${cur().code}標？`))return;items.splice(selI,1);selI=Math.max(0,Math.min(selI,items.length-1));save();paintList();paintEdit();};
   /* 置頂 */
   const pinOf=x=>({code:x.code,name:x.name,price:x.price,lines:x.lines,img:x.img,live:x.live||''});
-  function showCur(){const x=cur();if(!x)return;if(!send({pinShow:{pin:pinOf(x),cfg}})){alert('還沒連上，等幾秒再按一次。');return;}liveCode=x.code;phoneCode=x.code;SV('sel',selI);SV('live',{code:x.code,name:x.name||'',img:x.img||'',t:Date.now()});paintList();paintSt();}
+  /* ===== 📒 播出紀錄（現貨清單才記） ===== */
+  const dayOf=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`;};
+  const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+  let plog=STOCK?LS('plog_stock',[]):[];const savePlog=()=>{if(STOCK)SV('plog_stock',plog);};
+  const plogOpen=()=>plog.length&&!plog[plog.length-1].t1?plog[plog.length-1]:null;
+  function plogClose(){const e=plogOpen();if(e){e.t1=Date.now();savePlog();paintPlog();}}
+  function plogStart(x){if(!STOCK)return;const e=plogOpen();if(e&&e.code===x.code){if((x.live||'')!==(e.live||'')){e.live=x.live||'';e.lives=(e.lives||[]).concat(x.live||'');}savePlog();paintPlog();return;}
+    plogClose();plog.push({t0:Date.now(),t1:0,day:dayOf(Date.now()),code:x.code,name:x.name||'',price:x.price||'',live:x.live||'',lives:x.live?[x.live]:[],stock:(x.lines||[])[1]||'',orders:[]});savePlog();paintPlog();}
+  const ORD=/(?:[+＋]|加)\s*([0-9０-９]{1,2})/;
+  function plogComment(name,msg){if(!STOCK||!plog.length)return;const t=String(msg||'').replace(/<[^>]*>/g,'').trim();if(!t)return;
+    const m=t.match(ORD);if(!m)return;const qty=+String(m[1]).replace(/[０-９]/g,c=>'０１２３４５６７８９'.indexOf(c))||1;
+    const cm=t.toUpperCase().match(/([A-Z]{0,3}\d{2,6})\s*標?/);let e=null;
+    if(cm){const today=dayOf(Date.now());for(let i=plog.length-1;i>=0;i--){if(plog[i].day!==today)break;if(String(plog[i].code).toUpperCase()===cm[1]){e=plog[i];break;}}}
+    if(!e)e=plogOpen();if(!e)return;e.orders.push({n:name||'',m:t.slice(0,60),q:qty,t:Date.now()});savePlog();paintPlog();}
+  function paintPlog(){if(!STOCK)return;$('plogBox').style.display='';const days=[...new Set(plog.map(e=>e.day))];const sel=$('plogDay');const cur0=sel.value;
+    sel.innerHTML=days.length?days.map(d=>`<option>${esc(d)}</option>`).join(''):'<option>今天</option>';sel.value=days.includes(cur0)?cur0:(days[days.length-1]||'今天');
+    const arr=plog.filter(e=>e.day===sel.value);const tot=arr.reduce((s,e)=>s+e.orders.reduce((a,o)=>a+o.q,0),0);
+    $('plogSt').textContent=arr.length?`　這天播了 ${arr.length} 件，留言加單共 ${tot} 件`:'　還沒有紀錄（置頂第一件就會開始記）';
+    const td='style="border-bottom:1px solid #333;padding:4px 6px;vertical-align:top"';
+    $('plogTbl').innerHTML=arr.length?`<tr style="color:var(--gold)"><td ${td}>時間</td><td ${td}>標號</td><td ${td}>品名</td><td ${td}>原價</td><td ${td}>線上價</td><td ${td}>當時庫存</td><td ${td}>加單</td><td ${td}>誰加單</td></tr>`+
+      arr.slice().reverse().map(e=>{const q=e.orders.reduce((a,o)=>a+o.q,0);return `<tr${e.t1?'':' style="background:#2e2a20"'}><td ${td}>${hm(e.t0)}${e.t1?'～'+hm(e.t1):' 播出中'}</td><td ${td}><b>${esc(e.code)}</b></td><td ${td}>${esc(e.name)}</td><td ${td}>${esc(e.price)}</td><td ${td} style="color:#ff7a6b">${e.lives&&e.lives.filter(Boolean).length>1?esc(e.lives.filter(Boolean).map(v=>'$'+v).join('→')):(e.live?'$'+esc(e.live):'')}</td><td ${td}>${esc(e.stock)}</td><td ${td}><b>${q||''}</b>${e.orders.length?` <small>(${e.orders.length}則)</small>`:''}</td><td ${td}><small>${esc(e.orders.map(o=>o.n+'：'+o.m).join('｜'))}</small></td></tr>`;}).join(''):'';}
+  if(STOCK){paintPlog();
+    $('plogDay').onchange=paintPlog;
+    $('plogClr').onclick=()=>{const d=$('plogDay').value;if(!confirm(`把 ${d} 的播出紀錄全部清掉？（清掉就找不回來）`))return;plog=plog.filter(e=>e.day!==d);savePlog();paintPlog();};
+    $('plogXls').onclick=()=>{const d=$('plogDay').value;const arr=plog.filter(e=>e.day===d);if(!arr.length)return;
+      const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+      const rows=[['置頂開始','置頂結束','標號','品名','原價','線上價','線上價變動','當時庫存','加單件數','加單留言數','誰加單（名字：留言）']].concat(arr.map(e=>[hm(e.t0),e.t1?hm(e.t1):'',e.code,e.name,e.price,e.live?'$'+e.live:'',(e.lives||[]).filter(Boolean).map(v=>'$'+v).join('→'),e.stock,e.orders.reduce((a,o)=>a+o.q,0),e.orders.length,e.orders.map(o=>o.n+'：'+o.m).join('｜')]));
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=`現貨播出紀錄_${d.replace('/','')}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1500);};
+    /* 聽直播留言（跟遊戲一樣從外掛來） */
+    (function listen(){const c=new WebSocket(SERVER);c.onopen=()=>c.send(JSON.stringify({join:sid,in:4,out:99}));
+      c.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}const d=m.overlayNinja||m;if(d&&d.chatmessage)plogComment(String(d.chatname||'').trim(),d.chatmessage);};
+      c.onclose=()=>setTimeout(listen,3000);})();}
+  function showCur(){const x=cur();if(!x)return;if(!send({pinShow:{pin:pinOf(x),cfg}})){alert('還沒連上，等幾秒再按一次。');return;}plogStart(x);liveCode=x.code;phoneCode=x.code;SV('sel',selI);SV('live',{code:x.code,name:x.name||'',img:x.img||'',t:Date.now()});paintList();paintSt();}
   function resendIfLive(){const x=cur();if(x&&liveCode&&liveCode===x.code)send({pinShow:{pin:pinOf(x),cfg}});}
   $('show').onclick=showCur;
-  $('hide').onclick=()=>{send({pinHide:1});liveCode=null;phoneCode='';SV('live',null);paintList();paintSt();};
+  $('hide').onclick=()=>{plogClose();send({pinHide:1});liveCode=null;phoneCode='';SV('live',null);paintList();paintSt();};
   $('prev').onclick=()=>{if(selI>0){selI--;showCur();paintEdit();}};
   $('next').onclick=()=>{if(selI<items.length-1){selI++;showCur();paintEdit();}};
   document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
