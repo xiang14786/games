@@ -225,7 +225,7 @@ const QP=(()=>{
     else{if(suitTok)o.suit=suitTok;groups.forEach(g=>fill(g,type));
       const sizes=o.cs.filter(c=>SIZE_RE.test(c)&&!/^F(REE)?$/i.test(c));
       if(groups.length===1&&sizes.length>=2){const g=groups[0];let base=g.size?sizes.indexOf(g.size):0;if(base<0)base=0;
-        const inc={'胸':2,'腰':2,'臀':2,'長':1,'檔':1,'大腿':1};
+        const inc={'胸':2,'腰':2,'臀':2,'肩':1,'長':1,'檔':1,'大腿':1};
         o.meas=sizes.map((sz,i)=>sz+g.vals.map(x=>x.l+add(x.v,(inc[x.l]||0)*(i-base))).join(''));}
       else o.meas=groups.map(g=>(g.size&&sizes.length>=1?g.size:'')+gStr(g));}
     return recalc(o);}
