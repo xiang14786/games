@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shine欣 成本計算</title>
+<meta name="claude:search" content="手機版的韓國代購成本與建議售價計算器，像一個 App。輸入韓幣價格，選衣服類別，就會算出空運成本與不同利潤的建議售價，可打開海運對照看價差。另有免稅店頁面，用美金、店家匯率、代刷點數與全館折扣換算成韓幣成本。深色介面、大字、底部分頁列。">
+<style>
+:root{color-scheme:dark;--bg:#101215;--card:#1a1d22;--line:#2b3038;--ink:#f3f1ee;--dim:#a6abb3;--pink:#ff9ab8;--sage:#a9d3b3;--warn:#ffcf6e;--red:#ff7b7b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+input,select,button{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:calc(14px + env(safe-area-inset-top)) 18px 6px;display:flex;align-items:baseline;gap:10px}
+header h1{margin:0;font-size:26px;line-height:1.1}
+header span{color:var(--dim);font-size:15px}
+main{max-width:640px;margin:0 auto;padding:0 14px}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+label.f{display:block;color:var(--dim);font-size:15px;margin:0 0 6px}
+.big{width:100%;height:64px;font-size:32px;font-weight:700;background:#0c0e11;border:2px solid var(--line);border-radius:14px;padding:0 14px}
+.big:focus{border-color:var(--pink);outline:0}
+.inp{width:100%;height:52px;font-size:20px;background:#0c0e11;border:2px solid var(--line);border-radius:12px;padding:0 12px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:46px;padding:6px 14px;border-radius:999px;border:2px solid var(--line);background:#0c0e11;font-size:17px}
+.chip.on{background:var(--pink);border-color:var(--pink);color:#1a0c12;font-weight:700}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.sw input{width:56px;height:32px;accent-color:var(--sage)}
+.hint{color:var(--dim);font-size:15px;margin:8px 0 0}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.hero .n{font-size:44px;font-weight:800;line-height:1.05;color:var(--pink)}
+.hero .l{color:var(--dim);font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:18px}
+th,td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--dim);font-weight:500;font-size:15px}
+tr.hl td{color:var(--pink);font-weight:700}
+.sea{color:var(--sage)}
+.diff{margin-top:10px;padding:10px 12px;border-radius:12px;background:#15221a;color:var(--sage);font-size:17px}
+.profit{margin-top:10px;padding:10px 12px;border-radius:12px;background:#0c0e11;font-size:17px}
+.neg{color:var(--red)}
+.top{position:sticky;top:0;z-index:5;margin:8px -14px 4px;padding:12px 16px 10px;background:#15181d;border-bottom:1px solid var(--line);box-shadow:0 6px 14px #0008}
+.tgrid{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;row-gap:4px}
+.tgrid.s{grid-template-columns:auto 1fr 1fr}
+.tgrid:not(.s) .seac{display:none}
+.tl{color:var(--dim);font-size:17px;white-space:nowrap}
+.tv{font-size:28px;font-weight:800;text-align:right;line-height:1.15}
+.tv.pk{color:var(--pink);font-size:34px}
+.tv.sea{color:var(--sage)}
+.pin{width:58px;height:40px;font-size:22px;font-weight:700;text-align:center;background:#0c0e11;border:2px solid var(--pink);border-radius:10px;color:var(--pink)}
+.tnote{margin:6px 0 0;color:var(--dim);font-size:14px}
+.thd{color:var(--dim);font-size:14px;text-align:right}
+details summary{min-height:44px;display:flex;align-items:center;color:var(--dim);cursor:pointer}
+</style>
+<header><h1>Shine欣 成本計算</h1><span id="hdrSub">空運為主</span></header>
+<main>
+
+<section class="view on" id="v-cloth">
+  <div class="top" id="top">
+    <div class="tgrid" id="tgrid">
+      <div class="tl">成本價</div><div class="tv" id="tCost">—</div><div class="tv sea seac" id="tCostS"></div>
+      <div class="tl">賺 <input class="pin" id="myP" inputmode="decimal" aria-label="利潤百分比"> % 售價</div><div class="tv pk" id="tPrice">—</div><div class="tv sea seac" id="tPriceS"></div>
+      <div class="tl">總共賺</div><div class="tv" id="tGain">—</div><div class="tv sea seac" id="tGainS"></div>
+    </div>
+    <p class="tnote" id="tNote">輸入韓幣價格</p>
+  </div>
+
+  <div class="card">
+    <label class="f" for="krw">韓幣價格</label>
+    <input class="big" id="krw" inputmode="decimal" placeholder="例如 32000" autocomplete="off">
+    <div class="chips" style="margin-top:10px">
+      <button class="chip on" data-unit="1">單位：韓幣</button>
+      <button class="chip" data-unit="1000">單位：千韓幣</button>
+    </div>
+    <p class="hint" id="krwEcho"></p>
+  </div>
+
+  <div class="card">
+    <label class="f">類別（重量）</label>
+    <div class="chips" id="cats"></div>
+    <div id="customBox" style="display:none;margin-top:10px">
+      <label class="f" for="customKg">自訂重量（公斤）</label>
+      <input class="inp" id="customKg" inputmode="decimal" value="0.6">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sw"><span>海運對照（看價差）</span><input type="checkbox" id="seaOn"></div>
+    <label class="f" for="sale" style="margin-top:10px">假設賣多少（台幣）→ 看賺幾 %</label>
+    <input class="inp" id="sale" inputmode="decimal" placeholder="例如 1290">
+    <div id="saleOut"></div>
+  </div>
+
+  <div class="card">
+    <details id="allBox"><summary>全部類別一覽</summary><div id="allCats"></div></details>
+  </div>
+</section>
+
+<section class="view" id="v-df">
+  <div class="card">
+    <label class="f">免稅店</label>
+    <div class="chips" id="stores"></div>
+    <p class="hint" id="storeHint"></p>
+  </div>
+  <div class="card">
+    <label class="f" for="q">搜尋品牌（可不選，直接自己填點數）</label>
+    <input class="inp" id="q" placeholder="例如 MLB、WHOAU、雪花秀" autocomplete="off">
+    <div id="brandList" style="margin-top:8px;max-height:260px;overflow:auto"></div>
+    <p class="hint" id="pick"></p>
+  </div>
+  <div class="card">
+    <label class="f" for="usd">商品價格（美金）</label>
+    <input class="big" id="usd" inputmode="decimal" placeholder="例如 89">
+    <div class="row" style="margin-top:12px">
+      <div><label class="f" for="fx">店家匯率</label><input class="inp" id="fx" inputmode="decimal" placeholder="例如 1355"></div>
+      <div><label class="f" for="up">往上級距</label><input class="inp" id="up" inputmode="numeric" value="2"></div>
+    </div>
+    <p class="hint">店家匯率＝1 美金換多少韓幣</p>
+    <div class="row" style="margin-top:12px">
+      <div><label class="f" for="pt">店家點數 %</label><input class="inp" id="pt" inputmode="decimal" placeholder="例如 28"></div>
+      <div><label class="f" for="ex">全館再折 %</label><input class="inp" id="ex" inputmode="decimal" placeholder="沒有就空白"></div>
+    </div>
+    <div style="margin-top:12px"><label class="f" for="fee">代工／代購費（每件韓幣，可空白）</label><input class="inp" id="fee" inputmode="decimal" placeholder="例如化妝品 50 件 10000 → 200"></div>
+  </div>
+  <div class="card" id="dfResult"><p class="hint">填入美金價格和店家匯率後，這裡會算出韓幣成本。</p></div>
+</section>
+
+<section class="view" id="v-set">
+  <div class="card">
+    <p class="hint" style="margin-top:0">這裡的數字只存在這支手機的瀏覽器裡。預設值抄自「Shine欣韓國成本計算表」的參數頁；試算表改了參數，這裡也要跟著改。</p>
+    <div id="params"></div>
+    <button class="chip" id="reset" style="margin-top:14px">恢復預設值</button>
+  </div>
+</section>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#0b0c0f;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{height:68px;border:0;background:none;font-size:17px;color:var(--dim)}
+nav button.on{color:var(--pink);font-weight:700}
+.bi{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;min-height:48px;padding:8px 10px;border:0;border-bottom:1px solid var(--line);background:none;font-size:17px}
+.bi .p{color:var(--pink);font-weight:700;white-space:nowrap}
+.bi small{display:block;color:var(--dim);font-size:14px}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.pr label{font-size:16px}.pr small{display:block;color:var(--dim);font-size:13px}
+.pr input{height:46px;font-size:18px;text-align:right;background:#0c0e11;border:2px solid var(--line);border-radius:10px;padding:0 10px;width:100%}
+.ph{color:var(--sage);font-size:15px;margin:14px 0 4px}
+</style>
+<nav>
+  <button class="on" data-v="cloth">衣服報價</button>
+  <button data-v="df">免稅店</button>
+  <button data-v="set">參數</button>
+</nav>
+
+<script id="dfdata" type="application/json">{"list":[{"s":"江南現代","t":"服飾","b":"WHOAU","k":"후아유","p":31.0,"n":""},{"s":"新羅","t":"服飾","b":"WHOAU","k":"후아유","p":25.0,"n":""},{"s":"新世界","t":"服飾","b":"WHOAU","k":"후아유","p":28.0,"n":""},{"s":"新羅","t":"服飾","b":"MLB KIDS","k":"엠엘비키즈","p":23.0,"n":""},{"s":"新世界","t":"服飾","b":"MLB KIDS","k":"엠엘비키즈","p":22.0,"n":""},{"s":"新羅","t":"服飾","b":"MLB","k":"엠엘비","p":23.0,"n":""},{"s":"新世界","t":"服飾","b":"MLB","k":"엠엘비","p":23.0,"n":""},{"s":"江南現代","t":"服飾","b":"LIFEWORK","k":"라이프워크","p":31.0,"n":""},{"s":"江南現代","t":"服飾","b":"M.F.G","k":"마리떼프랑소와저버","p":29.0,"n":"1件"},{"s":"新羅","t":"服飾","b":"M.F.G","k":"마리떼프랑소와저버","p":23.0,"n":"1件"},{"s":"新世界","t":"服飾","b":"M.F.G","k":"마리떼프랑소와저버","p":23.0,"n":"1件"},{"s":"新羅","t":"服飾","b":"M.F.G","k":"마리떼프랑소와저버","p":27.0,"n":"2件以上"},{"s":"新世界","t":"服飾","b":"M.F.G","k":"마리떼프랑소와저버","p":27.0,"n":"2件以上"},{"s":"江南現代","t":"服飾","b":"ADLV","k":"아크메드라비","p":34.0,"n":""},{"s":"新羅","t":"服飾","b":"ADLV","k":"아크메드라비","p":30.0,"n":""},{"s":"新世界","t":"服飾","b":"ADLV","k":"아크메드라비","p":29.0,"n":""},{"s":"新羅","t":"服飾","b":"FILA","k":"휠라","p":23.0,"n":""},{"s":"新世界","t":"服飾","b":"FILA","k":"휠라","p":23.0,"n":""},{"s":"新世界","t":"服飾","b":"NEW ERA","k":"뉴에라","p":25.0,"n":"1件~2件"},{"s":"新世界","t":"服飾","b":"NEW ERA","k":"뉴에라","p":27.0,"n":"3件以上"},{"s":"江南現代","t":"服飾","b":"LACOSTE","k":"라코스테","p":26.0,"n":""},{"s":"新世界","t":"服飾","b":"LACOSTE","k":"라코스테","p":24.0,"n":""},{"s":"江南現代","t":"服飾","b":"DISCOVERY","k":"디스커버리","p":29.0,"n":"1件"},{"s":"新羅","t":"服飾","b":"DISCOVERY","k":"디스커버리","p":30.0,"n":"1件"},{"s":"新世界","t":"服飾","b":"DISCOVERY","k":"디스커버리","p":23.0,"n":"1件"},{"s":"新世界","t":"服飾","b":"DISCOVERY","k":"디스커버리","p":27.0,"n":"2件以上"},{"s":"新羅","t":"服飾","b":"LEE","k":"集合店","p":20.0,"n":"1件~2件"},{"s":"新世界","t":"服飾","b":"LEE","k":"集合店","p":18.0,"n":"1件~2件"},{"s":"新世界","t":"服飾","b":"LEE","k":"集合店","p":27.0,"n":"3件以上"},{"s":"新羅","t":"服飾","b":"FILLUMINATE","k":"集合店","p":12.0,"n":""},{"s":"新羅","t":"服飾","b":"WRANGLER","k":"集合店","p":12.0,"n":""},{"s":"新羅","t":"服飾","b":"YALE","k":"集合店","p":12.0,"n":""},{"s":"新羅","t":"服飾","b":"PHYPS","k":"集合店","p":12.0,"n":""},{"s":"江南現代","t":"服飾","b":"EVISU","k":"에비수","p":29.0,"n":""},{"s":"新羅","t":"服飾","b":"EVISU","k":"에비수","p":28.0,"n":""},{"s":"新世界","t":"服飾","b":"EVISU","k":"에비수","p":24.0,"n":""},{"s":"江南現代","t":"服飾","b":"国家地理","k":"国家地理","p":29.0,"n":""},{"s":"新羅","t":"服飾","b":"国家地理","k":"国家地理","p":27.0,"n":""},{"s":"新世界","t":"服飾","b":"国家地理","k":"国家地理","p":26.0,"n":""},{"s":"新羅","t":"服飾","b":"COVERNET","k":"커버낫","p":19.0,"n":"1件~2件"},{"s":"新世界","t":"服飾","b":"COVERNET","k":"커버낫","p":18.0,"n":"1件~2件"},{"s":"新世界","t":"服飾","b":"COVERNET","k":"커버낫","p":27.0,"n":"3件以上"},{"s":"新羅","t":"服飾","b":"SNOW PEAK","k":"雪峰","p":20.0,"n":""},{"s":"新世界","t":"服飾","b":"SNOW PEAK","k":"雪峰","p":22.0,"n":""},{"s":"新羅","t":"服飾","b":"EIDER","k":"EIDER","p":25.0,"n":""},{"s":"新世界","t":"服飾","b":"小黄人","k":"MARK GONZALES","p":22.0,"n":"1件~2件"},{"s":"新世界","t":"服飾","b":"小黄人","k":"MARK GONZALES","p":27.0,"n":"3件以上"},{"s":"新羅","t":"服飾","b":"柯达","k":"KODAK  A","p":24.0,"n":""},{"s":"新羅","t":"服飾","b":"小飞人","k":"와키윌리","p":29.0,"n":"1件~2件"},{"s":"新世界","t":"服飾","b":"小飞人","k":"와키윌리","p":16.0,"n":"1件~2件"},{"s":"新世界","t":"服飾","b":"小飞人","k":"와키윌리","p":27.0,"n":"3件以上"},{"s":"新羅","t":"服飾","b":"小飞人（挂件）","k":"와키윌리（挂件）","p":20.0,"n":""},{"s":"新世界","t":"服飾","b":"Matin Kim","k":"마뗑킴","p":15.0,"n":""},{"s":"江南現代","t":"服飾","b":"YORKSIMWON","k":"육심원","p":31.0,"n":""},{"s":"江南現代","t":"服飾","b":"NORTH FACE","k":"北面","p":24.0,"n":""},{"s":"新羅","t":"服飾","b":"NORTH FACE","k":"北面","p":19.0,"n":""},{"s":"新世界","t":"服飾","b":"NORTH FACE","k":"北面","p":19.0,"n":""},{"s":"新世界","t":"服飾","b":"Marie Claire","k":"마리끌레르","p":25.0,"n":"黑卡"},{"s":"新世界","t":"服飾","b":"KHIHO","k":"기호","p":16.0,"n":""},{"s":"新世界","t":"服飾","b":"DEINET","k":"다이닛","p":20.0,"n":"黑卡"},{"s":"新世界","t":"服飾","b":"NEWBALANCE  KIDS","k":"新百伦 儿童","p":14.0,"n":""},{"s":"新世界","t":"服飾","b":"Archivepke","k":"아카이브앱크","p":27.0,"n":""},{"s":"新羅","t":"服飾","b":"SATUR","k":"SATUR","p":26.0,"n":"1件~2件"},{"s":"新世界","t":"服飾","b":"SATUR","k":"SATUR","p":23.0,"n":"1件~2件"},{"s":"新世界","t":"服飾","b":"SATUR","k":"SATUR","p":27.0,"n":"3件以上"},{"s":"江南現代","t":"服飾","b":"MCM","k":"MCM","p":20.0,"n":"折后点数"},{"s":"新羅","t":"服飾","b":"MCM","k":"MCM","p":20.0,"n":"折后点数"},{"s":"新世界","t":"服飾","b":"MCM","k":"MCM","p":18.0,"n":"折后点数"},{"s":"新羅","t":"服飾","b":"GM墨镜","k":"GENTLE MONSTER","p":11.0,"n":""},{"s":"新世界","t":"服飾","b":"GM墨镜","k":"GENTLE MONSTER","p":11.0,"n":""},{"s":"愛寶客","t":"服飾","b":"LLOYD","k":"LLOYD","p":null,"n":"爱宝客大量 会员85折后再89折（50个产品代工费10000韩币）"},{"s":"新羅","t":"化妝品","b":"（基本點）C&P1","k":"本土化妆品","p":17.0,"n":"沒有特殊點的品牌用這個"},{"s":"新羅","t":"化妝品","b":"（基本點）W&J","k":"本土首饰","p":6.0,"n":"沒有特殊點的品牌用這個"},{"s":"新羅","t":"化妝品","b":"（基本點）LT&S","k":"本土杂货","p":7.0,"n":"沒有特殊點的品牌用這個"},{"s":"新羅","t":"化妝品","b":"A.H.C","k":"","p":26.0,"n":""},{"s":"新羅","t":"化妝品","b":"AMUSE","k":"","p":23.0,"n":""},{"s":"新羅","t":"化妝品","b":"ATOPALM","k":"","p":25.0,"n":""},{"s":"新羅","t":"化妝品","b":"BELIF","k":"","p":20.0,"n":""},{"s":"新羅","t":"化妝品","b":"BIO HEAL BOH","k":"","p":27.0,"n":""},{"s":"新羅","t":"化妝品","b":"CELL FUSION C","k":"","p":28.0,"n":""},{"s":"新羅","t":"化妝品","b":"CLIO","k":"","p":24.0,"n":""},{"s":"新羅","t":"化妝品","b":"CNP","k":"","p":26.0,"n":""},{"s":"新羅","t":"化妝品","b":"DR.G","k":"","p":25.0,"n":""},{"s":"新羅","t":"化妝品","b":"GOONGBE","k":"","p":24.0,"n":""},{"s":"新羅","t":"化妝品","b":"HERA","k":"","p":17.0,"n":""},{"s":"新羅","t":"化妝品","b":"IOPE","k":"","p":18.0,"n":""},{"s":"新羅","t":"化妝品","b":"JUNGSAEMMOOL","k":"","p":27.0,"n":""},{"s":"新羅","t":"化妝品","b":"KAHI","k":"","p":23.0,"n":""},{"s":"新羅","t":"化妝品","b":"KINFOLK NOTES","k":"","p":0.0,"n":""},{"s":"新羅","t":"化妝品","b":"LANEIGE","k":"","p":19.0,"n":""},{"s":"新羅","t":"化妝品","b":"MAMONDE","k":"","p":19.0,"n":""},{"s":"新羅","t":"化妝品","b":"MEDIHEAL","k":"","p":0.0,"n":""},{"s":"新羅","t":"化妝品","b":"MUZIGAE MANSION","k":"","p":0.0,"n":""},{"s":"新羅","t":"化妝品","b":"PRIMERA","k":"","p":17.0,"n":""},{"s":"新羅","t":"化妝品","b":"REJURAN","k":"","p":20.0,"n":""},{"s":"新羅","t":"化妝品","b":"STYLENANDA","k":"","p":19.0,"n":""},{"s":"新羅","t":"化妝品","b":"SULWHASOO","k":"","p":21.0,"n":""},{"s":"新羅","t":"化妝品","b":"TOO COOL FOR SCHOOL（特殊sku除外）","k":"","p":27.0,"n":""},{"s":"新羅","t":"化妝品","b":"WITHDERMSENSE","k":"","p":15.0,"n":""},{"s":"新羅","t":"化妝品","b":"WHOO","k":"","p":28.0,"n":""},{"s":"新羅","t":"化妝品","b":"LLOYD","k":"","p":7.0,"n":""},{"s":"新羅","t":"化妝品","b":"LLOYD 24K","k":"","p":0.0,"n":""},{"s":"新世界","t":"化妝品","b":"（基本點）化妆品外其他","k":"","p":3.0,"n":"沒有特殊點的品牌用這個"},{"s":"新世界","t":"化妝品","b":"（基本點）LTSC","k":"","p":8.0,"n":"沒有特殊點的品牌用這個"},{"s":"新世界","t":"化妝品","b":"（基本點）本土C&P","k":"","p":13.0,"n":"沒有特殊點的品牌用這個"},{"s":"新世界","t":"化妝品","b":"MEDICUBE","k":"메디큐브","p":0.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"美迪惠尔","k":"메디힐","p":0.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"TAMBURINS","k":"탬버린즈","p":3.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"THOME","k":"톰(THOME)","p":3.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"JUVELOOK","k":"쥬베룩","p":13.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"BORNTOSTANDOUT","k":"본투스탠드아웃","p":10.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"LAUNDRYOU","k":"런드리유","p":15.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"阿彼芙","k":"아비브","p":16.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"芙莉美娜","k":"프리메라","p":17.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"赫妍","k":"헤라","p":17.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"兰芝","k":"라네즈","p":17.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"GLOW","k":"글로우","p":17.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"THE TOOL LAB","k":"더툴랩","p":17.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"菲诗小铺","k":"더페이스샵","p":17.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"CELONIA","k":"셀로니아","p":17.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"AMEDEE","k":"아메디","p":17.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"奥塔云","k":"옵타움","p":17.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"TMTM","k":"티엠티엠","p":17.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"3CE","k":"쓰리씨이","p":19.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"BBIA","k":"삐아","p":18.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"EXOPROXYL","k":"엑소프록실","p":18.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"托尼魅力","k":"토니모리","p":19.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"欧蕙","k":"오휘","p":19.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"K-MULTI HONGCHEON","k":"케이멀티 홍천","p":18.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"AXIS-Y","k":"엑시스와이","p":19.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"ENTROPY MAKEUP","k":"엔트로피 메이크업","p":19.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"TIPTOE","k":"팁토우","p":19.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"德玛肤","k":"더마픽스","p":20.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"LA MUSE","k":"라뮤즈","p":20.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"丽丽百乐","k":"릴리바이레드","p":20.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"MEDITHERAPY","k":"메디테라피","p":20.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"VDL","k":"브이디엘","p":20.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"ANUA","k":"아누아","p":20.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"IPRILRY","k":"아이프릴리","p":20.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"唯拉珠","k":"웰라쥬","p":20.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"丽珠兰","k":"리쥬란","p":20.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"露娜","k":"루나","p":21.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"PINKWONDER","k":"핑크원더","p":21.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"碧妍菲","k":"빌리프","p":22.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"女神","k":"비디비치","p":22.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"爱敬","k":"애경","p":21.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"AMUSE","k":"어뮤즈","p":22.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"AHC","k":"에이에이치씨","p":23.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"春雨","k":"파파레서피","p":21.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"宫中秘策","k":"궁중비책","p":25.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"雪花秀","k":"설화수","p":23.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"DR.ALTHEA","k":"닥터엘시아","p":23.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"追幸兔","k":"체이싱래빗","p":23.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"BEAUTY BIBLE","k":"뷰티바이블","p":23.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"DR.MELAXIN","k":"닥터멜락신","p":24.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"蒂迩肌","k":"닥터쥐","p":24.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"ROMAND","k":"롬앤","p":24.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"BROOKESIA","k":"브루케시아","p":24.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"VT 2","k":"브이티II","p":25.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"碧菲音","k":"비플레인","p":24.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"SKIN1004","k":"스킨천사","p":24.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"然作","k":"연작","p":24.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"伊思","k":"잇츠스킨","p":24.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"K-MULTI AFTER J","k":"케이멀티 애프터제이","p":24.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"TOXNFILL","k":"톡스앤필","p":24.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"HEXKIN","k":"헤스킨","p":24.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"LADYKIN","k":"레이디킨","p":24.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"后","k":"후","p":26.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"DUALSONIC","k":"듀얼소닉","p":25.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"秀肤生","k":"셀퓨전씨","p":28.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"希恩派","k":"차앤박","p":26.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"光之滢","k":"터치인솔","p":25.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"稀洛因","k":"힐로인","p":25.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"爱多康","k":"아토팜","p":26.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"郑瑄茉","k":"정샘물","p":27.0,"n":"本土C&P"},{"s":"新世界","t":"化妝品","b":"KAKAO FRIENDS","k":"카카오프렌즈","p":7.0,"n":"LT&SC"},{"s":"新世界","t":"化妝品","b":"露比","k":"잔망루피","p":0.0,"n":"LT&SC"},{"s":"新世界","t":"化妝品","b":"KAKAO FRIENDS","k":"카카오프렌즈","p":10.0,"n":"LT&SC"},{"s":"愛寶客","t":"化妝品","b":"（基本點）本土化妝品其他","k":"","p":25.0,"n":"沒有特殊點的品牌用這個"},{"s":"愛寶客","t":"化妝品","b":"BELIF","k":"碧妍菲","p":24.0,"n":""},{"s":"愛寶客","t":"化妝品","b":"BIO HEAL BOH","k":"BIO HEAL BOH","p":27.0,"n":""},{"s":"愛寶客","t":"化妝品","b":"CAREPLUS","k":"CAREPLUS","p":19.0,"n":""},{"s":"愛寶客","t":"化妝品","b":"CELL FUSION C","k":"秀肤生","p":28.0,"n":""},{"s":"愛寶客","t":"化妝品","b":"CNP","k":"希恩派","p":27.0,"n":""},{"s":"愛寶客","t":"化妝品","b":"MEDIHEAL","k":"美迪惠尔","p":0.0,"n":""},{"s":"愛寶客","t":"化妝品","b":"FILLIMILLI","k":"FILLIMILLI","p":19.0,"n":""},{"s":"愛寶客","t":"化妝品","b":"HERA","k":"赫妍","p":23.0,"n":""},{"s":"愛寶客","t":"化妝品","b":"LANEIGE","k":"兰芝","p":24.0,"n":""},{"s":"愛寶客","t":"化妝品","b":"THEORCHID","k":"蒂欧丝","p":23.0,"n":""},{"s":"愛寶客","t":"化妝品","b":"OHUI","k":"欧蕙","p":24.0,"n":""},{"s":"愛寶客","t":"化妝品","b":"SULWHASOO","k":"雪花秀","p":24.0,"n":""},{"s":"愛寶客","t":"化妝品","b":"VT","k":"VT","p":29.0,"n":""},{"s":"愛寶客","t":"化妝品","b":"WHOO","k":"后","p":24.0,"n":""},{"s":"愛寶客","t":"化妝品","b":"VONESTIS","k":"VONESTIS","p":16.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"ODEAR","k":"欧黛","p":16.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"NBPISIS","k":"NBPISIS","p":16.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"MOMSOLVE","k":"MOMSOLVE","p":18.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"NUTSELINE","k":"NUTSELINE","p":18.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"MIRACLEMUSE","k":"MIRACLEMUSE","p":20.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"UNIQUEMI","k":"UNIQUEMI","p":20.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"WATIFORSKIN","k":"WATIFORSKIN","p":20.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"CELUQUE","k":"CELUQUE","p":20.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"MORIMANA","k":"MORIMANA","p":20.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"MARIPOSA","k":"MARIPOSA","p":20.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"YEONBISOO","k":"YEONBISOO","p":20.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"VEGREEN","k":"VEGREEN","p":20.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"CENTELLIAN 24","k":"森特莲","p":20.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"GLOWMANSION","k":"格洛曼申","p":15.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"DOS&YOUNIQUE","k":"多斯优尼克","p":24.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"DERCENT","k":"德森特","p":24.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"LICORNE","k":"丽可奈","p":24.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"MEDIPAIR","k":"美迪佩尔","p":24.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"MEDI JEWELRY","k":"美迪珠俪","p":24.5,"n":""},{"s":"愛寶客","t":"化妝品","b":"정관장","k":"正官庄","p":13.0,"n":"特殊点数"},{"s":"愛寶客","t":"化妝品","b":"정관장(뿌리삼, 천삼)","k":"正官庄根参","p":7.0,"n":"特殊点数"},{"s":"樂天","t":"化妝品","b":"（基本點）其他一般","k":"","p":2.0,"n":"沒有特殊點的品牌用這個"},{"s":"樂天","t":"化妝品","b":"（基本點）食品類","k":"","p":6.0,"n":"沒有特殊點的品牌用這個"},{"s":"樂天","t":"化妝品","b":"（基本點）本土化妝品 其他","k":"","p":12.0,"n":"沒有特殊點的品牌用這個"},{"s":"樂天","t":"化妝品","b":"S.NATURE","k":"善自然","p":15.0,"n":""},{"s":"樂天","t":"化妝品","b":"2AN","k":"2AN","p":21.0,"n":""},{"s":"樂天","t":"化妝品","b":"3CONCEPT EYES","k":"3CE","p":16.0,"n":""},{"s":"樂天","t":"化妝品","b":"AFTER BLOW","k":"AFTER BLOW","p":14.0,"n":""},{"s":"樂天","t":"化妝品","b":"AGE20S","k":"爱敬","p":20.0,"n":""},{"s":"樂天","t":"化妝品","b":"AHC","k":"AHC","p":20.0,"n":""},{"s":"樂天","t":"化妝品","b":"AMPLEN","k":"艾肤蕾","p":21.0,"n":""},{"s":"樂天","t":"化妝品","b":"AMUSE","k":"AMUSE","p":15.0,"n":""},{"s":"樂天","t":"化妝品","b":"AROCELL","k":"阿洛思尔","p":18.0,"n":""},{"s":"樂天","t":"化妝品","b":"ATOPALM","k":"爱多康","p":24.0,"n":""},{"s":"樂天","t":"化妝品","b":"BANILA CO","k":"芭妮兰","p":20.0,"n":""},{"s":"樂天","t":"化妝品","b":"BARLE","k":"BARLE","p":20.0,"n":""},{"s":"樂天","t":"化妝品","b":"BEAUTEDERM","k":"BEAUTEDERM","p":20.0,"n":""},{"s":"樂天","t":"化妝品","b":"BELIF","k":"碧妍菲","p":22.0,"n":""},{"s":"樂天","t":"化妝品","b":"BEPLAIN","k":"碧菲音","p":18.0,"n":""},{"s":"樂天","t":"化妝品","b":"BIBIANG","k":"比比昂","p":12.0,"n":""},{"s":"樂天","t":"化妝品","b":"BOH","k":"BOH","p":24.0,"n":""},{"s":"樂天","t":"化妝品","b":"BRING GREEN","k":"芭兰歌林","p":15.0,"n":""},{"s":"樂天","t":"化妝品","b":"BRTC","k":"碧尔缇希","p":19.0,"n":""},{"s":"樂天","t":"化妝品","b":"BYUR","k":"百悦儿","p":18.0,"n":""},{"s":"樂天","t":"化妝品","b":"CELL FUSION C","k":"秀肤生","p":23.0,"n":""},{"s":"樂天","t":"化妝品","b":"CENTELLIAN24","k":"森特利安24","p":16.0,"n":""},{"s":"樂天","t":"化妝品","b":"CHASIN' RABBITS","k":"追幸兔","p":19.0,"n":""},{"s":"樂天","t":"化妝品","b":"CLIO","k":"珂莱欧","p":16.0,"n":""},{"s":"樂天","t":"化妝品","b":"CLIV","k":"皙俪思","p":17.0,"n":""},{"s":"樂天","t":"化妝品","b":"CNP","k":"希恩派","p":23.0,"n":""},{"s":"樂天","t":"化妝品","b":"CRAZY MONKEY","k":"疯猴","p":15.0,"n":""},{"s":"樂天","t":"化妝品","b":"COLORGRAM","k":"COLORGRAM","p":11.0,"n":""},{"s":"樂天","t":"化妝品","b":"COSNORI","k":"COSNORI","p":18.0,"n":""},{"s":"樂天","t":"化妝品","b":"DAERA","k":"玳拉","p":14.0,"n":""},{"s":"樂天","t":"化妝品","b":"DASIQUE","k":"DASIQUE","p":13.0,"n":""},{"s":"樂天","t":"化妝品","b":"DEAR DAHLIA","k":"迪亞黛麗奧","p":16.0,"n":""},{"s":"樂天","t":"化妝品","b":"DEARDOT","k":"DEARDOT","p":23.0,"n":""},{"s":"樂天","t":"化妝品","b":"DERMARSSANCE","k":"德玛桑斯","p":12.0,"n":""},{"s":"樂天","t":"化妝品","b":"DEWYTREE","k":"自顏源露","p":13.0,"n":""},{"s":"樂天","t":"化妝品","b":"DIAPIA","k":"达亚比","p":20.0,"n":""},{"s":"樂天","t":"化妝品","b":"DR.G","k":"蒂迩肌","p":20.0,"n":""},{"s":"樂天","t":"化妝品","b":"DR.PHAMOR","k":"达特法姆","p":22.0,"n":""},{"s":"樂天","t":"化妝品","b":"FAU","k":"FAU","p":20.0,"n":""},{"s":"樂天","t":"化妝品","b":"FILLIMILLI","k":"FILLIMILLI","p":7.0,"n":""},{"s":"樂天","t":"化妝品","b":"FWEE","k":"FWEE","p":19.0,"n":""},{"s":"樂天","t":"化妝品","b":"GLOWPOOL","k":"GLOWPOOL","p":12.0,"n":""},{"s":"樂天","t":"化妝品","b":"GOONGBE","k":"宫中秘策","p":18.0,"n":""},{"s":"樂天","t":"化妝品","b":"HANYUL","k":"韩率","p":9.0,"n":""},{"s":"樂天","t":"化妝品","b":"HERA","k":"赫妍","p":17.0,"n":""},{"s":"樂天","t":"化妝品","b":"IOPE","k":"艾诺碧","p":12.0,"n":""},{"s":"樂天","t":"化妝品","b":"ISNTREE","k":"叶臻特黎","p":11.0,"n":""},{"s":"樂天","t":"化妝品","b":"ISOI","k":"ISOI","p":16.0,"n":""},{"s":"樂天","t":"化妝品","b":"IT'S SKIN","k":"伊思","p":21.0,"n":""},{"s":"樂天","t":"化妝品","b":"JM SOLUTION","k":"肌司研","p":18.0,"n":""},{"s":"樂天","t":"化妝品","b":"JMELLA","k":"纪梅拉","p":18.0,"n":""},{"s":"樂天","t":"化妝品","b":"JUNGSAEMMOOL","k":"郑瑄茉","p":24.0,"n":""},{"s":"樂天","t":"化妝品","b":"KAHI","k":"可熠","p":11.0,"n":""},{"s":"樂天","t":"化妝品","b":"LANEIGE","k":"兰芝","p":18.0,"n":""},{"s":"樂天","t":"化妝品","b":"LAVIEN","k":"兰薇欧","p":17.0,"n":""},{"s":"樂天","t":"化妝品","b":"LEFILLEO","k":"丽菲欧","p":17.0,"n":""},{"s":"樂天","t":"化妝品","b":"LG Pra L","k":"LG 璞莱","p":7.0,"n":""},{"s":"樂天","t":"化妝品","b":"LUNA","k":"露娜","p":14.0,"n":""},{"s":"樂天","t":"化妝品","b":"MELIXIR","k":"MELIXIR","p":21.0,"n":""},{"s":"樂天","t":"化妝品","b":"MOEV","k":"MOEV","p":9.0,"n":""},{"s":"樂天","t":"化妝品","b":"MOLVANY","k":"MOLVANY","p":12.0,"n":""},{"s":"樂天","t":"化妝品","b":"NONFICTION","k":"NONFICTION","p":21.0,"n":""},{"s":"樂天","t":"化妝品","b":"NUMBUZIN","k":"NUMBUZIN","p":19.0,"n":""},{"s":"樂天","t":"化妝品","b":"NUSE","k":"NUSE","p":17.0,"n":""},{"s":"樂天","t":"化妝品","b":"O HUI","k":"欧蕙","p":21.0,"n":""},{"s":"樂天","t":"化妝品","b":"OIAD","k":"OIAD","p":20.0,"n":""},{"s":"樂天","t":"化妝品","b":"PAPA RECIPE","k":"春雨","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"PINKWONDER","k":"PINKWONDER","p":20.0,"n":""},{"s":"樂天","t":"化妝品","b":"PLEUVOIR","k":"PLEUVOIR","p":17.0,"n":""},{"s":"樂天","t":"化妝品","b":"PRIMERA","k":"芙莉美娜","p":14.0,"n":""},{"s":"樂天","t":"化妝品","b":"RADIEUX","k":"RADIEUX","p":19.0,"n":""},{"s":"樂天","t":"化妝品","b":"REJURAN","k":"丽珠兰","p":16.0,"n":""},{"s":"樂天","t":"化妝品","b":"REVCELL","k":"梨宝璱","p":12.0,"n":""},{"s":"樂天","t":"化妝品","b":"ROM&ND","k":"柔魅得","p":16.0,"n":""},{"s":"樂天","t":"化妝品","b":"SOOHANBANG","k":"SOOHANBANG","p":12.0,"n":""},{"s":"樂天","t":"化妝品","b":"SUDEE","k":"素玳","p":20.0,"n":""},{"s":"樂天","t":"化妝品","b":"SULWHASOO","k":"雪花秀","p":20.0,"n":""},{"s":"樂天","t":"化妝品","b":"SUM","k":"SUM","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"TAMBURINS","k":"TAMBURINS","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"THE FACE SHOP","k":"菲诗小铺","p":14.0,"n":""},{"s":"樂天","t":"化妝品","b":"THE ORCHID SKIN","k":"蒂欧丝","p":21.0,"n":""},{"s":"樂天","t":"化妝品","b":"THE SAEM","k":"得鲜","p":19.0,"n":""},{"s":"樂天","t":"化妝品","b":"TIRTIR","k":"TIRTIR","p":15.0,"n":""},{"s":"樂天","t":"化妝品","b":"TONYMOLY","k":"托尼魅力","p":23.0,"n":""},{"s":"樂天","t":"化妝品","b":"TOO COOL FOR SCHOOL","k":"TOO COOL FOR SCHOOL","p":18.0,"n":""},{"s":"樂天","t":"化妝品","b":"TOOQ","k":"TOOQ","p":16.0,"n":""},{"s":"樂天","t":"化妝品","b":"VARA","k":"VARA","p":12.0,"n":""},{"s":"樂天","t":"化妝品","b":"VDL","k":"VDL","p":17.0,"n":""},{"s":"樂天","t":"化妝品","b":"VONESTIS","k":"VONESTIS","p":20.0,"n":""},{"s":"樂天","t":"化妝品","b":"VT","k":"VT","p":24.0,"n":""},{"s":"樂天","t":"化妝品","b":"W.DRESSROOM","k":"多丽斯香氛","p":19.0,"n":""},{"s":"樂天","t":"化妝品","b":"WAKE MAKE","k":"WAKE MAKE","p":16.0,"n":""},{"s":"樂天","t":"化妝品","b":"WHOO","k":"后","p":21.0,"n":""},{"s":"樂天","t":"化妝品","b":"YUNGO","k":"润膏","p":12.0,"n":""},{"s":"樂天","t":"化妝品","b":"YUNJAC","k":"然作","p":16.0,"n":""},{"s":"樂天","t":"化妝品","b":"네시픽","k":"NACIFIC","p":18.0,"n":""},{"s":"樂天","t":"化妝品","b":"LEMEME","k":"粒米","p":4.0,"n":""},{"s":"樂天","t":"化妝品","b":"MCM","k":"MCM本土","p":16.0,"n":""},{"s":"樂天","t":"化妝品","b":"LLOYD","k":"LLOYD","p":9.0,"n":""},{"s":"樂天","t":"化妝品","b":"LLOYD(순금)","k":"LLOYD（足金）","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"ACME DE LA VIE","k":"ADLV","p":12.0,"n":""},{"s":"樂天","t":"化妝品","b":"ADER ERROR","k":"ADER ERROR","p":4.0,"n":""},{"s":"樂天","t":"化妝品","b":"DUVETICA","k":"杜威迪嘉","p":6.0,"n":""},{"s":"樂天","t":"化妝品","b":"EVISU","k":"福神","p":4.0,"n":""},{"s":"樂天","t":"化妝品","b":"LACOSTE","k":"鳄鱼本土","p":10.0,"n":""},{"s":"樂天","t":"化妝品","b":"MLB","k":"MLB","p":7.0,"n":""},{"s":"樂天","t":"化妝品","b":"SNOW PEAK","k":"雪峰","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"마리떼 프랑소와 저버","k":"MARITHE","p":10.0,"n":""},{"s":"樂天","t":"化妝品","b":"NEWERA","k":"纽亦华","p":8.0,"n":""},{"s":"樂天","t":"化妝品","b":"WACKY WILLY","k":"WACKY WILLY","p":5.0,"n":""},{"s":"樂天","t":"化妝品","b":"GENTLE MONSTER","k":"GM眼镜","p":8.0,"n":""},{"s":"樂天","t":"化妝品","b":"BIEN VETU","k":"BIEN VETU","p":11.0,"n":""},{"s":"樂天","t":"化妝品","b":"HAESOO.L","k":"海秀儿一般","p":17.0,"n":""},{"s":"樂天","t":"化妝品","b":"MONDAY EDITION","k":"MONDAY EDITION","p":9.0,"n":""},{"s":"樂天","t":"化妝品","b":"MAMAN ET FILLE","k":"MAMAN ET FILLE","p":9.0,"n":""},{"s":"樂天","t":"化妝品","b":"TANI BY MINETANI","k":"TANI BY MINETANI","p":9.0,"n":""},{"s":"樂天","t":"化妝品","b":"THE PARKJI","k":"THEPARKJI","p":9.0,"n":""},{"s":"樂天","t":"化妝品","b":"STONE HENGE","k":"斯通亨奇本土","p":9.0,"n":""},{"s":"樂天","t":"化妝品","b":"DELIGHT PROJECT","k":"DELIGHT PROJECT","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"HAESOO.L (금)","k":"海秀儿金","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"ZANMANG LOOPY","k":"露比","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"PULIO","k":"PULIO","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"SAMSUNG","k":"三星","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"BOSE","k":"博斯","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"HERMES(가방류)","k":"爱马仕（包）","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"LOUIS VUITTON","k":"路易威登","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"JUNG KWAN JANG","k":"正官庄","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"TIFFANY(다이아)","k":"蒂芙尼钻石","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"IQOS(DEVICE)","k":"IQOS电子烟机器","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"LIL(DEVICE)","k":"LIL电子烟机器","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"REFA HEARTBRUSH","k":"黎珐搭","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"MEDIHEAL","k":"美迪惠尔","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"DYSON","k":"戴森","p":0.0,"n":""},{"s":"樂天","t":"化妝品","b":"DYSON(G)","k":"戴森（G）","p":0.0,"n":""}],"aibao":[{"b":"ACME DE LA VIE","code":"7674","fixed":false,"base":35.0,"n":""},{"b":"APRCH SEOUL","code":"8863","fixed":false,"base":24.5,"n":""},{"b":"APRCH SEOUL2","code":"8875","fixed":false,"base":34.5,"n":""},{"b":"BBC EARTH","code":"9506","fixed":false,"base":31.5,"n":""},{"b":"BEENTRILL","code":"8032","fixed":false,"base":31.5,"n":""},{"b":"BLACK YAK","code":"9934","fixed":false,"base":27.0,"n":""},{"b":"BROWNBREATH","code":"9935","fixed":false,"base":27.0,"n":""},{"b":"COLUMBIA_K","code":"9075","fixed":false,"base":24.0,"n":""},{"b":"COVERNAT","code":"8510","fixed":false,"base":24.5,"n":""},{"b":"DIADORA","code":"8931","fixed":false,"base":31.5,"n":""},{"b":"└ DIADORA $200 以上 （以同團購編號計）","code":"8931","fixed":false,"base":41.5,"n":"部分SKU除外"},{"b":"└ DIADORA $2,000 以上 （以同團購編號計）","code":"8931","fixed":false,"base":51.5,"n":"部分SKU除外"},{"b":"└ DIADORA $5,000 以上 （以同團購編號計）","code":"8931","fixed":false,"base":56.5,"n":"部分SKU除外"},{"b":"DISCOVERY","code":"7450","fixed":false,"base":30.0,"n":""},{"b":"DYSFUNCT","code":"8061","fixed":false,"base":32.0,"n":""},{"b":"EVISU","code":"7303","fixed":false,"base":30.0,"n":""},{"b":"FILA","code":"7411","fixed":false,"base":27.5,"n":""},{"b":"FILA P","code":"8994","fixed":false,"base":16.0,"n":""},{"b":"FILA KIDS","code":"7941","fixed":false,"base":21.0,"n":""},{"b":"FILA SOCKS","code":"9933","fixed":false,"base":22.0,"n":""},{"b":"FRUIT OF THE LOOM","code":"9580","fixed":false,"base":27.0,"n":""},{"b":"└ FRUIT OF THE LOOM $500 以上 （以同團購編號計）","code":"9580","fixed":false,"base":47.0,"n":"部分SKU除外"},{"b":"└ FRUIT OF THE LOOM $1,000 以上 （以同團購編號計）","code":"9580","fixed":false,"base":52.0,"n":"部分SKU除外"},{"b":"GUESS","code":"7744","fixed":false,"base":29.0,"n":""},{"b":"└ GUESS 40% 降價特殊商品","code":"7744","fixed":false,"base":27.0,"n":"分類代碼 161590"},{"b":"HAGOHAUS","code":"9073","fixed":false,"base":19.0,"n":""},{"b":"HONDA","code":"9499","fixed":false,"base":24.0,"n":""},{"b":"HUNTER","code":"9043","fixed":false,"base":32.0,"n":""},{"b":"JUNHE","code":"9124","fixed":false,"base":34.0,"n":""},{"b":"KIRSH","code":"8814","fixed":false,"base":27.0,"n":""},{"b":"└ KIRSH $500 以上 （以同團購編號計）","code":"8814","fixed":false,"base":52.0,"n":"部分SKU除外"},{"b":"KIVULI EYE","code":"6961","fixed":false,"base":42.0,"n":""},{"b":"KODAK A","code":"8932","fixed":false,"base":30.0,"n":""},{"b":"└ KODAK A 特殊商品","code":"8932","fixed":false,"base":27.0,"n":"特定SKU，售完為止"},{"b":"LACOSTE","code":"6505","fixed":false,"base":30.0,"n":""},{"b":"LEE","code":"9070","fixed":false,"base":24.5,"n":""},{"b":"LEE KIDS","code":"9484","fixed":false,"base":24.0,"n":""},{"b":"LIFE WORK","code":"8058","fixed":false,"base":32.0,"n":""},{"b":"M PLAYGROUND","code":"9817","fixed":false,"base":19.0,"n":""},{"b":"MARITHE","code":"8786","fixed":false,"base":30.0,"n":""},{"b":"MARK GONZALES","code":"7794","fixed":false,"base":30.0,"n":""},{"b":"MATIN KIM","code":"9125","fixed":false,"base":19.0,"n":""},{"b":"MLB","code":"7196","fixed":true,"base":28.0,"n":""},{"b":"MLB KIDS","code":"7429","fixed":false,"base":29.5,"n":""},{"b":"NATIONAL G APPAREL","code":"9286","fixed":false,"base":30.0,"n":""},{"b":"NEW ERA","code":"7556","fixed":false,"base":32.0,"n":""},{"b":"NORTH FACE","code":"6550","fixed":false,"base":25.0,"n":""},{"b":"NORTH FACE P","code":"6550","fixed":false,"base":20.0,"n":""},{"b":"NORTH FACE KIDS","code":"9434","fixed":false,"base":19.0,"n":""},{"b":"NORTH FACE KIDS P","code":"9434","fixed":false,"base":15.0,"n":""},{"b":"PHYPS","code":"9088","fixed":false,"base":24.0,"n":""},{"b":"POLHAM","code":"9668","fixed":false,"base":24.0,"n":""},{"b":"ROEM","code":"9712","fixed":false,"base":30.0,"n":""},{"b":"RONRON","code":"9816","fixed":true,"base":21.0,"n":""},{"b":"└ RONRON $2,000 以上 （同團購編號／月累計）","code":"9816","fixed":true,"base":26.0,"n":""},{"b":"SATUR","code":"9321","fixed":false,"base":28.0,"n":""},{"b":"└ SATUR 30% 活動商品","code":"9321","fixed":false,"base":58.0,"n":"部分SKU除外"},{"b":"└ SATUR 40% 活動商品","code":"9321","fixed":false,"base":68.0,"n":"部分SKU除外"},{"b":"SERGIO TACCHINI","code":"8907","fixed":false,"base":32.0,"n":""},{"b":"└ SERGIO TACCHINI $2,000 以上 （以同團購編號計）","code":"8907","fixed":false,"base":37.0,"n":""},{"b":"SNOW PEAK","code":"9116","fixed":false,"base":24.0,"n":""},{"b":"SPAO","code":"9074","fixed":false,"base":31.0,"n":""},{"b":"SUPERDRY","code":"9394","fixed":false,"base":29.0,"n":""},{"b":"TALLI","code":"6748","fixed":false,"base":32.0,"n":""},{"b":"THE HANDSOME","code":"7021","fixed":false,"base":30.0,"n":""},{"b":"└ THE HANDSOME 30% 換季折扣商品","code":"7021","fixed":false,"base":44.5,"n":"換季折扣已結束"},{"b":"WACKYWILLY","code":"9041","fixed":false,"base":29.5,"n":""},{"b":"WHOAU","code":"8011","fixed":false,"base":36.0,"n":"12/1~31"},{"b":"YALE","code":"9083","fixed":false,"base":24.0,"n":""},{"b":"YOOK SIM WON 육심원","code":"6730","fixed":false,"base":35.0,"n":""}],"month":"2026/12/01"}</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>'$'+Math.round(n).toLocaleString('en-US');
+const fmtK=n=>Math.round(n).toLocaleString('en-US');
+const num=v=>{const x=parseFloat(String(v).replace(/,/g,''));return isFinite(x)?x:NaN};
+
+const DEF={rate:39,airKRW:5200,airTW:50,seaKRW:2600,seaTW:50,xh:0.5,tax:7,pay:2.3,ship:1.5,target:6,
+  w1:0.35,w2:0.5,w3:0.8,w4:1,w5:1.5,w6:2,x1:0.15,x2:0.23,x3:0.7,step:10,up:2};
+const PDEF=[
+ ['匯率與運費'],
+ ['rate','匯率（1台幣＝幾韓幣）',''],
+ ['airKRW','空運：韓幣／公斤',''],
+ ['airTW','空運：台灣端台幣／公斤','35～50，抓上限比較保險'],
+ ['seaKRW','海運：韓幣／公斤',''],
+ ['seaTW','海運：基隆港到店台幣／公斤','35～50，抓上限比較保險'],
+ ['費用'],
+ ['xh','小何抽成（%）','抽韓幣的 0.5%'],
+ ['tax','發票稅（%）',''],
+ ['pay','金流手續費（%，佔售價）','LINE Pay 2.3%、信用卡 2.8%'],
+ ['ship','台灣出貨＋包材＋報斷（%，佔售價）',''],
+ ['target','目標利潤（%）','建議售價依這個算'],
+ ['衣服重量（公斤）'],
+ ['w1','一般衣服',''],['w2','洋裝／襯衫',''],['w3','薄套裝',''],['w4','牛仔褲',''],['w5','磅數牛仔',''],['w6','偏厚大衣',''],
+ ['內衣／包包'],
+ ['x1','內衣',''],['x2','內衣內褲套裝',''],['x3','皮革包',''],
+ ['免稅店'],
+ ['step','匯率一個級距是多少韓幣',''],
+ ['up','預設往上幾級距','以防成本算低']
+];
+const CATS=[['w1','一般衣服'],['w2','洋裝／襯衫'],['w3','薄套裝'],['w4','牛仔褲'],['w5','磅數牛仔'],['w6','偏厚大衣'],['x1','內衣'],['x2','內衣褲套裝'],['x3','皮革包'],['custom','自訂重量']];
+const KEY='shineCost.v1';
+let P={...DEF};
+let S={myP:'',cat:'w1',unit:1,sea:false,store:'愛寶客服飾',krw:'',sale:'',customKg:'0.6',fx:'',up:'',pt:'',ex:'',fee:'',usd:'',view:'cloth'};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');if(s.P)Object.assign(P,s.P);if(s.S)Object.assign(S,s.S)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({P,S}))}catch(e){}};
+
+const D=JSON.parse($('dfdata').textContent);
+
+/* ---------- 衣服 ---------- */
+const fees=()=>(P.tax+P.pay+P.ship)/100;
+const perKg=m=>m==='sea'?P.seaKRW/P.rate+P.seaTW:P.airKRW/P.rate+P.airTW;
+const baseTW=krw=>krw*(1+P.xh/100)/P.rate;
+const kgOf=c=>c==='custom'?num(S.customKg):P[c];
+const priceAt=(krw,kg,m,p)=>Math.ceil((baseTW(krw)+kg*perKg(m))/(1-fees()-p/100));
+const myP=()=>{const v=num(S.myP);return isFinite(v)&&v>-50&&v<80?v:null};
+const goalP=()=>myP()??P.target;
+const levels=()=>[...new Set([0,P.target,8,10,15,myP()].filter(v=>v!=null).map(Number))].sort((a,b)=>a-b);
+
+function renderCats(){
+  $('cats').innerHTML=CATS.map(([k,n])=>`<button class="chip${S.cat===k?' on':''}" data-cat="${k}">${n}${k==='custom'?'':' '+P[k]+'kg'}</button>`).join('');
+  $('customBox').style.display=S.cat==='custom'?'block':'none';
+}
+function calcCloth(){
+  const raw=num($('krw').value);
+  const krw=raw*S.unit;
+  $('krwEcho').textContent=isFinite(krw)&&S.unit!==1?`＝ 韓幣 ${fmtK(krw)}`:'';
+  const kg=kgOf(S.cat);
+  if(!isFinite(krw)||krw<=0||!isFinite(kg)){['tCost','tPrice','tGain','tCostS','tPriceS','tGainS'].forEach(i=>$(i).textContent='—');$('tNote').textContent='輸入韓幣價格';$('saleOut').innerHTML='';$('allCats').innerHTML='';return}
+  const sea=S.sea, b=baseTW(krw), G=goalP();
+  const catName=CATS.find(c=>c[0]===S.cat)[1];
+  const cost=m=>priceAt(krw,kg,m,0), pr=m=>priceAt(krw,kg,m,G);
+  const gain=m=>{const p=pr(m);return p-(b+kg*perKg(m)+p*fees())};
+  $('tgrid').classList.toggle('s',sea);
+  $('tCost').textContent=fmt(cost('air'));$('tPrice').textContent=fmt(pr('air'));$('tGain').textContent=fmt(gain('air'));
+  if(sea){$('tCostS').textContent=fmt(cost('sea'));$('tPriceS').textContent=fmt(pr('sea'));$('tGainS').textContent=fmt(gain('sea'))}
+  $('tNote').textContent=`${catName} ${kg}kg｜${sea?'左空運・右海運（綠）':'空運'}｜成本價＝不賺的價格（含運費、稅、金流）`;
+  const sale=num($('sale').value);
+  if(isFinite(sale)&&sale>0){
+    const line=m=>{const tot=b+kg*perKg(m)+sale*fees();const np=sale-tot;return `${m==='sea'?'海運':'空運'}：利潤 <b class="${np<0?'neg':''}">${(np/sale*100).toFixed(1)}%</b>，淨賺 ${fmt(np)}`};
+    $('saleOut').innerHTML=`<div class="profit">${line('air')}${sea?'<br>'+line('sea'):''}</div>`;
+  } else $('saleOut').innerHTML='';
+  let a=`<table><thead><tr><th>類別</th><th>空運</th>${sea?'<th>海運</th>':''}</tr></thead><tbody>`;
+  for(const [k,n] of CATS){if(k==='custom')continue;a+=`<tr><td>${n} ${P[k]}kg</td><td>${fmt(priceAt(krw,P[k],'air',goalP()))}</td>${sea?`<td class="sea">${fmt(priceAt(krw,P[k],'sea',goalP()))}</td>`:''}</tr>`}
+  $('allCats').innerHTML=a+`</tbody></table><p class="hint">以上都是賺 ${goalP()}% 的售價</p>`;
+}
+
+/* ---------- 免稅店 ---------- */
+const STORES=['愛寶客服飾','江南現代','新羅','新世界','愛寶客','樂天'];
+let picked=null;
+const bracket=fx=>Math.min(1400,Math.max(1300,Math.floor(fx/P.step)*P.step));
+function aibaoPt(r,fx){
+  if(r.fixed||!isFinite(fx))return r.base;
+  return Math.round((r.base+(bracket(fx)-1350)/10*0.3)*100)/100;
+}
+function renderStores(){
+  $('stores').innerHTML=STORES.map(s=>`<button class="chip${S.store===s?' on':''}" data-store="${s}">${s}</button>`).join('');
+  $('storeHint').textContent=S.store==='愛寶客服飾'?'愛寶客服飾的點數會隨匯率級距變動，會依你填的店家匯率自動換算。':`點數表 ${D.month} 版；化妝品代工費約 50 件 10000 韓幣。`;
+}
+function items(){
+  const fx=num($('fx').value);
+  if(S.store==='愛寶客服飾')return D.aibao.map(r=>({b:r.b,k:'代碼 '+r.code,p:aibaoPt(r,fx),n:(r.fixed?'固定點數 ':'')+r.n,raw:r}));
+  return D.list.filter(o=>o.s===S.store).map(o=>({b:o.b,k:[o.k,o.t].filter(Boolean).join('｜'),p:o.p,n:o.n}));
+}
+function renderBrands(){
+  const q=$('q').value.trim().toLowerCase();
+  const all=items();
+  const shown=q?all.filter(o=>(o.b+' '+o.k).toLowerCase().includes(q)):all.filter(o=>o.b.startsWith('（基本點）'));
+  $('brandList').innerHTML=shown.slice(0,80).map((o,i)=>`<button class="bi" data-i="${all.indexOf(o)}"><span>${esc(o.b)}<small>${esc(o.k)}${o.n?'｜'+esc(o.n):''}</small></span><span class="p">${o.p==null?'—':o.p+'%'}</span></button>`).join('')
+   +(q&&!shown.length?'<p class="hint">找不到，請直接在下面填點數。</p>':'')+(!q?'<p class="hint">輸入品牌名稱搜尋，共 '+all.length+' 筆。</p>':'');
+}
+function calcDf(){
+  const usd=num($('usd').value),fx=num($('fx').value),up=num($('up').value),ex=num($('ex').value),fee=num($('fee').value);
+  if(picked&&picked.raw&&S.store==='愛寶客服飾'){const p=aibaoPt(picked.raw,fx);if(String(p)!==$('pt').value){$('pt').value=p}}
+  const pt=num($('pt').value);
+  if(!isFinite(usd)||usd<=0||!isFinite(fx)||fx<=0){$('dfResult').innerHTML='<p class="hint">填入美金價格和店家匯率後，這裡會算出韓幣成本。</p>';return}
+  const upN=isFinite(up)?up:P.up;
+  const rate=fx+upN*P.step;
+  const d1=isFinite(pt)?pt:0,d2=isFinite(ex)?ex:0;
+  const net=usd*(1-d1/100)*(1-d2/100);
+  const krw=Math.ceil(net*rate+(isFinite(fee)?fee:0));
+  let h=`<div class="hero"><div><div class="l">韓幣成本（每件）</div><div class="n">₩${fmtK(krw)}</div></div></div>
+  <table><tbody>
+  <tr><td>原價</td><td>US$${usd}</td></tr>
+  <tr><td>店家折扣 ${d1}%</td><td>US$${(usd*(1-d1/100)).toFixed(2)}</td></tr>
+  ${d2?`<tr><td>全館再折 ${d2}%</td><td>US$${net.toFixed(2)}</td></tr>`:''}
+  <tr><td>計算匯率</td><td>${fmtK(rate)}<br><small style="color:var(--dim)">店家 ${fmtK(fx)} ＋ ${upN} 級距</small></td></tr>
+  ${isFinite(fee)&&fee?`<tr><td>代工費</td><td>₩${fmtK(fee)}</td></tr>`:''}
+  </tbody></table>`;
+  if(S.store==='愛寶客服飾'&&picked&&picked.raw&&!picked.raw.fixed&&(fx<1300||fx>=1410))h+=`<p class="hint" style="color:var(--warn)">店家匯率超出點數表的 1300～1400 範圍，點數先用最接近的級距，請跟店家確認。</p>`;
+  h+=`<button class="chip on" id="toCloth" style="margin-top:14px;width:100%">帶入衣服報價 →</button>`;
+  $('dfResult').innerHTML=h;
+  $('toCloth').onclick=()=>{$('krw').value=krw;S.unit=1;S.krw=String(krw);go('cloth');renderUnit();calcCloth();save();window.scrollTo(0,0)};
+}
+
+/* ---------- 參數 ---------- */
+function renderParams(){
+  $('params').innerHTML=PDEF.map(r=>r.length===1?`<div class="ph">${r[0]}</div>`:`<div class="pr"><label for="p_${r[0]}">${r[1]}${r[2]?`<small>${r[2]}</small>`:''}</label><input id="p_${r[0]}" data-p="${r[0]}" inputmode="decimal" value="${P[r[0]]}"></div>`).join('')
+   +`<p class="hint">目前：空運每公斤 ${fmt(perKg('air'))}、海運每公斤 ${fmt(perKg('sea'))}、售價相關費用合計 ${(fees()*100).toFixed(1)}%</p>`;
+}
+
+/* ---------- 共用 ---------- */
+function renderUnit(){document.querySelectorAll('[data-unit]').forEach(b=>b.classList.toggle('on',+b.dataset.unit===S.unit))}
+function go(v){S.view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('hdrSub').textContent={cloth:'空運為主',df:'美金換韓幣',set:'參數設定'}[v];scrollTo(0,0);save()}
+
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)};
+$('cats').onclick=e=>{const b=e.target.closest('[data-cat]');if(!b)return;S.cat=b.dataset.cat;renderCats();calcCloth();save()};
+document.querySelectorAll('[data-unit]').forEach(b=>b.onclick=()=>{S.unit=+b.dataset.unit;renderUnit();calcCloth();save()});
+$('seaOn').onchange=()=>{S.sea=$('seaOn').checked;calcCloth();save()};
+['krw','sale','customKg','myP'].forEach(id=>$(id).addEventListener('input',()=>{S[id]=$(id).value;calcCloth();save()}));
+$('stores').onclick=e=>{const b=e.target.closest('[data-store]');if(!b)return;S.store=b.dataset.store;picked=null;$('pick').textContent='';renderStores();renderBrands();calcDf();save()};
+$('q').addEventListener('input',renderBrands);
+$('brandList').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const o=items()[+b.dataset.i];picked=o;$('pt').value=o.p??'';S.pt=$('pt').value;$('pick').textContent=`已選：${o.b}（${S.store}）${o.p==null?'，這筆沒有點數，請自己填':''}`;calcDf();save()};
+['usd','fx','up','pt','ex','fee'].forEach(id=>$(id).addEventListener('input',()=>{S[id]=$(id).value;if(id==='pt')picked=picked&&picked.raw?null:picked;if(id==='fx')renderBrands();calcDf();save()}));
+$('params').addEventListener('input',e=>{const k=e.target.dataset.p;if(!k)return;const v=num(e.target.value);if(isFinite(v)){P[k]=v;save();renderCats();calcCloth();calcDf()}});
+$('params').addEventListener('change',renderParams);
+$('reset').onclick=()=>{P={...DEF};save();renderParams();renderCats();calcCloth();calcDf()};
+
+$('krw').value=S.krw;$('sale').value=S.sale;$('myP').value=S.myP||P.target;$('customKg').value=S.customKg;$('seaOn').checked=S.sea;
+['usd','fx','pt','ex','fee'].forEach(id=>$(id).value=S[id]);$('up').value=S.up||P.up;
+renderUnit();renderCats();renderStores();renderBrands();renderParams();calcCloth();calcDf();go(S.view||'cloth');
+}
+</script>
+</body>
+</html>
