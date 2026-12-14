@@ -218,6 +218,9 @@ const QP=(()=>{
     toks.forEach((t,ti)=>{
       if(o.name&&GARM_ONLY.test(t)&&/^f?\d/i.test(toks[ti+1]||'')){meas.push(t);return;}
       if(COLOR_RE.test(t)||SIZE_RE.test(t)){o.cs.push(SIZE_RE.test(t)?t.toUpperCase():t);return;}
+      /* 尺寸＋件數：「S7 M9」＝S限量7件、M限量9件（後面緊接純數字的「S33 44 33」才是尺寸數字） */
+      let sn=t.match(/^(XXS|XS|S|M|L|XL|XXL|XXXL|2XL|3XL|4XL)(?:限量)?(\d{1,3})件?$/i);
+      if(sn&&!/^\d/.test(toks[ti+1]||'')){const z=sn[1].toUpperCase();if(!o.cs.includes(z))o.cs.push(z);lim.push(z+'限量'+sn[2]+'件');return;}
       let cm=t.match(COLORN_RE);if(cm){const c=cm[1].replace(/色$/,'');if(!o.cs.includes(c)&&!o.cs.includes(cm[1]))o.cs.push(c);lim.push(c+'色限量'+cm[2]+'件');return;}
       if(/\d/.test(t)&&MEAS_ONLY.test(t)){meas.push(t);return;}
       /* 「檔40下開叉」這種：前面是尺寸數字、後面黏著特色 → 拆開 */
