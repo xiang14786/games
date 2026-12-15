@@ -223,12 +223,14 @@ function calcCloth(){
   if(!isFinite(krw)||krw<=0||!isFinite(kg)){['tCost','tPrice','tGain','tCostS','tPriceS','tGainS'].forEach(i=>$(i).textContent='—');$('tNote').textContent='輸入韓幣價格';$('saleOut').innerHTML='';$('allCats').innerHTML='';return}
   const sea=S.sea, b=baseTW(krw), G=goalP();
   const catName=CATS.find(c=>c[0]===S.cat)[1];
-  const cost=m=>priceAt(krw,kg,m,0), pr=m=>priceAt(krw,kg,m,G);
-  const gain=m=>{const p=pr(m);return p-(b+kg*perKg(m)+p*fees())};
+  const pr=m=>priceAt(krw,kg,m,G);
+  /* 成本價＝用這個售價賣時的實際成本：商品＋運費＋（稅、金流、出貨是照售價抽 %，售價越高這部分越多） */
+  const cost=m=>{const p=pr(m);return b+kg*perKg(m)+p*fees()};
+  const gain=m=>pr(m)-cost(m);
   $('tgrid').classList.toggle('s',sea);
   $('tCost').textContent=fmt(cost('air'));$('tPrice').textContent=fmt(pr('air'));$('tGain').textContent=fmt(gain('air'));
   if(sea){$('tCostS').textContent=fmt(cost('sea'));$('tPriceS').textContent=fmt(pr('sea'));$('tGainS').textContent=fmt(gain('sea'))}
-  $('tNote').textContent=`${catName} ${kg}kg｜${sea?'左空運・右海運（綠）':'空運'}｜成本價＝不賺的價格（含運費、稅、金流）`;
+  $('tNote').textContent=`${catName} ${kg}kg｜${sea?'左空運・右海運（綠）':'空運'}｜成本價＝照這個售價賣的成本（含運費；稅、金流照售價抽，所以售價越高成本越多）｜不賺的保本價 ${fmt(priceAt(krw,kg,'air',0))}${sea?'／'+fmt(priceAt(krw,kg,'sea',0)):''}`;
   const sale=num($('sale').value);
   if(isFinite(sale)&&sale>0){
     const line=m=>{const tot=b+kg*perKg(m)+sale*fees();const np=sale-tot;return `${m==='sea'?'海運':'空運'}：利潤 <b class="${np<0?'neg':''}">${(np/sale*100).toFixed(1)}%</b>，淨賺 ${fmt(np)}`};
